@@ -1,0 +1,13 @@
+{
+  "name": "nexcore",
+  "version": "2.0.0",
+  "description": "NexCore \u2014 Persistent World Engine (MariaDB) server plugin for SillyTavern",
+  "type": "module",
+  "main": "index.js",
+  "dependencies": {
+    "@imgly/background-removal-node": "^1.4.5",
+    "dotenv": "^16.4.7",
+    "mysql2": "^3.11.5",
+    "sharp": "^0.35.6"
+  }
+}

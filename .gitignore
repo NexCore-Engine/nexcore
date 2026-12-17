@@ -1,0 +1,9 @@
+.env
+*.sqlite
+*.sqlite3
+*.db
+logs/
+vertex-wire/
+node_modules/
+_templates/
+*.bak

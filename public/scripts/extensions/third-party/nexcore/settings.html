@@ -1,0 +1,111 @@
+<div id="lodge_lore_settings" class="lodge-lore-settings">
+    <div class="inline-drawer">
+        <div class="inline-drawer-toggle inline-drawer-header nexcore-drawer-topbar">
+            <div class="nexcore-topbar-left">
+                <img src="/scripts/extensions/third-party/nexcore/assets/nexcore-emblem-64.png" alt="NexCore" class="nexcore-hex-emblem" width="20" height="20" style="border-radius:6px;object-fit:contain;flex-shrink:0;" />
+                <b id="nexcore_realm_title">NEXCORE // AUTO</b>
+            </div>
+            <div class="nexcore-topbar-right">
+                <span class="nexcore-db-pill"><span id="lodge_lore_status_dot" class="lodge-lore-status-dot"></span><span id="lodge_lore_status_label">CONNECTING...</span></span>
+                <span class="nexcore-version-pill">v2.0</span>
+                <div class="inline-drawer-icon fa-solid fa-circle-chevron-down down"></div>
+            </div>
+        </div>
+        <div class="inline-drawer-content">
+            <div class="nexcore-hero-header">
+                <div class="nexcore-hero-left">
+                    <img src="/scripts/extensions/third-party/nexcore/assets/nexcore-emblem-128.png" alt="NexCore" class="nexcore-hex-emblem-lg" width="34" height="34" style="border-radius:6px;object-fit:contain;flex-shrink:0;" />
+                    <div>
+                        <div class="nexcore-hero-title">NEXCORE — PERSISTENT WORLD ENGINE</div>
+                        <div class="nexcore-hero-sub">Active Realm: <span id="nexcore_hero_realm_label">Auto</span> · <span id="lodge_lore_estate_badge" class="lodge-lore-estate-badge">Auto</span></div>
+                    </div>
+                </div>
+                <span id="nexcore_pool_badge" class="nexcore-db-pill">DB LIVE</span>
+            </div>
+            <div id="lodge_lore_mode_banner" class="lodge-lore-modal-status" style="margin-bottom:6px;">Mode: Active RP</div>
+
+            <details class="lodge-lore-card-section" open>
+                <summary><svg class="nexcore-lucide-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg> General Tools</summary>
+                <div class="lodge-lore-cmd-grid">
+                    <button id="lodge_lore_state_btn" class="menu_button" type="button">
+                        <svg class="nexcore-lucide-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg> RP Roster
+                    </button>
+                    <button id="lodge_lore_dossier_btn" class="menu_button" type="button" title="Open Unified Character Dossier & Live Somatic Biometrics Hub">
+                        <svg class="nexcore-lucide-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 15c6.667-6 13.333 0 20-6"/><path d="M9 22c1.798-1.998 2.518-3.995 2.807-5.993"/><path d="M15 2c-1.798 1.998-2.518 3.995-2.807 5.993"/></svg> Character Dossier
+                    </button>
+                    <button id="lodge_lore_wardrobe_btn" class="menu_button" type="button">
+                        <svg class="nexcore-lucide-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23Z"/></svg> Wardrobe / Boutique
+                    </button>
+                    <button id="lodge_lore_sprites_btn" class="menu_button" type="button">
+                        <svg class="nexcore-lucide-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 10s3-3 3-8"/><path d="M22 10s-3-3-3-8"/><path d="M8 15h8"/><path d="M2 22v-1a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v1"/><path d="M14 22v-1a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v1"/></svg> Sprites
+                    </button>
+                    <button id="lodge_lore_manage_btn" class="menu_button" type="button">
+                        <svg class="nexcore-lucide-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5V19A9 3 0 0 0 21 19V5"/><path d="M3 12A9 3 0 0 0 21 12"/></svg> World Ledger
+                    </button>
+                    <button id="lodge_lore_archive_btn" class="menu_button" type="button">
+                        <svg class="nexcore-lucide-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/></svg> Archive
+                    </button>
+                    <button id="lodge_lore_growth_btn" class="menu_button" type="button">
+                        <svg class="nexcore-lucide-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 20h10"/><path d="M10 20c5.5-2.5.8-6.4 3-10"/></svg> Growth
+                    </button>
+                    <button id="lodge_lore_distill_btn" class="menu_button" type="button">
+                        <svg class="nexcore-lucide-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2v7.527a2 2 0 0 1-.211.896L4.72 20.55a1 1 0 0 0 .9 1.45h12.76a1 1 0 0 0 .9-1.45l-5.069-10.127A2 2 0 0 1 14 9.527V2"/><path d="M8.5 2h7"/></svg> Distill
+                    </button>
+                    <button id="lodge_lore_visual_btn" class="menu_button" type="button">
+                        <svg class="nexcore-lucide-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg> Scene Prompt
+                    </button>
+                    <button id="nc_p8_toggle_bar_btn" class="menu_button" type="button" title="Show/Hide Floating Scene Control Bar">
+                        <svg class="nexcore-lucide-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18"/></svg> Scene Control Bar
+                    </button>
+                    <button id="lodge_lore_concierge_btn" class="menu_button" type="button" title="Launch NexCore AI Concierge (Holly) &amp; Live DB Diagnostics">
+                        <svg class="nexcore-lucide-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg> Concierge (Holly)
+                    </button>
+                </div>
+            </details>
+
+            <details class="lodge-lore-card-section">
+                <summary><svg class="nexcore-lucide-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg> Admin Tools</summary>
+                <div class="lodge-lore-cmd-grid">
+                    <button id="nexcore_general_config_btn" class="menu_button nexcore-action-btn nexcore-action-btn--primary" type="button" title="Centralized NexCore Providers, Models, Automation & Database Portability">
+                        <svg class="nexcore-lucide-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" x2="4" y1="21" y2="14"/><line x1="4" x2="4" y1="10" y2="3"/><line x1="12" x2="12" y1="21" y2="12"/><line x1="12" x2="12" y1="8" y2="3"/><line x1="20" x2="20" y1="21" y2="16"/><line x1="20" x2="20" y1="12" y2="3"/></svg> General Config
+                    </button>
+                    <button id="lodge_lore_test_btn" class="menu_button" type="button">
+                        <svg class="nexcore-lucide-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg> Test Query
+                    </button>
+                    <button id="lodge_lore_health_btn" class="menu_button" type="button">
+                        <svg class="nexcore-lucide-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg> DB Health
+                    </button>
+                    <button id="lodge_lore_logs_btn" class="menu_button" type="button">
+                        <svg class="nexcore-lucide-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg> Server Logs
+                    </button>
+                    <button id="lodge_lore_rewind_btn" class="menu_button" type="button" title="Manually rewind MariaDB state to a specific message index">
+                        <svg class="nexcore-lucide-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg> Rewind DB
+                    </button>
+                    <button id="lodge_lore_sync_chars_btn" class="menu_button" type="button" title="Sync all SillyTavern character cards into MariaDB">
+                        <svg class="nexcore-lucide-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" x2="19" y1="8" y2="14"/><line x1="22" x2="16" y1="11" y2="11"/></svg> Sync ST Chars
+                    </button>
+                    <button id="lodge_lore_toolkit_btn" class="menu_button" type="button">
+                        <svg class="nexcore-lucide-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" x2="4" y1="21" y2="14"/><line x1="12" x2="12" y1="21" y2="12"/><line x1="20" x2="20" y1="21" y2="16"/></svg> Toolkit (<span id="lodge_lore_toolkit_count">0</span>)
+                    </button>
+                    <button id="lodge_lore_transfer_groups_btn" class="menu_button" type="button" title="Transfer character and group chats between SillyTavern user accounts">
+                        <svg class="nexcore-lucide-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/></svg> Transfer Chats
+                    </button>
+                    <button id="lodge_lore_vertex_wire_btn" class="menu_button" type="button" title="Inspect last 10 LLM wire calls">
+                        <svg class="nexcore-lucide-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg> View Last 10 LLM Calls
+                    </button>
+                    <button id="nexcore_token_audit_btn" class="menu_button" type="button" title="Inspect per-section prompt token budget breakdown">
+                        <svg class="nexcore-lucide-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg> Token Audit
+                    </button>
+                    <button id="nexcore_export_lorebook_btn" class="menu_button" type="button" title="Export active realm to SillyTavern World Info JSON">
+                        <svg class="nexcore-lucide-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Export Lorebook
+                    </button>
+                    <button id="lodge_lore_restart_btn" class="menu_button lodge-lore-restart-btn" type="button" title="Restart SillyTavern server">
+                        <svg class="nexcore-lucide-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg> Restart ST
+                    </button>
+                </div>
+            </details>
+
+            <pre id="lodge_lore_test_output" class="lodge-lore-output" style="display: none;"></pre>
+        </div>
+    </div>
+</div>

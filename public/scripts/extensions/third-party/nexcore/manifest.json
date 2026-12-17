@@ -1,0 +1,12 @@
+{
+    "display_name": "NexCore",
+    "loading_order": 50,
+    "requires": [],
+    "optional": [],
+    "js": "index.js",
+    "css": "style.css",
+    "author": "just-dave",
+    "version": "2.0.0",
+    "generate_interceptor": "lodgeLoreInterceptor",
+    "description": "NexCore \u2014 Persistent World Engine (MariaDB) via /api/plugins/nexcore."
+}

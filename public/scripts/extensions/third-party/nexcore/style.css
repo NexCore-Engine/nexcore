@@ -1,0 +1,4237 @@
+/* NexCore v2.0 — Unified Design System (SillyTavern Theme-Adaptive) */
+:root {
+    --nc-bg-modal: color-mix(in srgb, var(--SmartThemeBlurTintColor, rgba(20, 20, 20, 0.9)) 85%, #000000);
+    --nc-bg-surface: color-mix(in srgb, var(--SmartThemeBlurTintColor, rgba(28, 28, 28, 0.85)) 72%, #000000);
+    --nc-bg-elevated: color-mix(in srgb, var(--SmartThemeBlurTintColor, rgba(38, 38, 38, 0.8)) 60%, rgba(255, 255, 255, 0.06));
+    --nc-bg-input: color-mix(in srgb, var(--SmartThemeBlurTintColor, rgba(14, 14, 14, 0.9)) 80%, #000000);
+    --nc-border: var(--SmartThemeBorderColor, rgba(255, 255, 255, 0.14));
+    --nc-border-strong: color-mix(in srgb, var(--SmartThemeBorderColor, rgba(255, 255, 255, 0.25)) 100%, transparent);
+    --nc-text: var(--SmartThemeBodyColor, #e6e9ef);
+    --nc-text-muted: color-mix(in srgb, var(--SmartThemeBodyColor, #e6e9ef) 65%, transparent);
+    --nc-accent: var(--SmartThemeQuoteColor, #d4a359);
+    --nc-accent-soft: color-mix(in srgb, var(--nc-accent) 18%, transparent);
+    --nc-success: #22c55e;
+    --nc-warning: #f59e0b;
+    --nc-danger: #ef4444;
+}
+
+.lodge-lore-modal,
+#lodge_lore_settings {
+    --ll-bg-base: var(--nc-bg-modal);
+    --ll-bg-surface: var(--nc-bg-surface);
+    --ll-bg-elevated: var(--nc-bg-elevated);
+    --ll-border: var(--nc-border);
+    --ll-border-strong: var(--nc-border-strong);
+    --ll-accent: var(--nc-accent);
+    --ll-accent-soft: var(--nc-accent-soft);
+    --ll-success: var(--nc-success);
+    --ll-warning: var(--nc-warning);
+    --ll-danger: var(--nc-danger);
+    --ll-text-primary: var(--nc-text);
+    --ll-text-muted: var(--nc-text-muted);
+    color: var(--nc-text);
+}
+
+.popup:has(.lodge-lore-modal) {
+    width: min(94vw, 1340px) !important;
+    max-width: 1340px !important;
+    background: var(--ll-bg-base, #141519) !important;
+    border: 1px solid rgba(255, 255, 255, 0.16) !important;
+    border-radius: 10px !important;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65) !important;
+}
+
+/* Sidebar Drawer */
+.lodge-lore-status-pill {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 10px;
+    margin-bottom: 8px;
+    border-radius: 6px;
+    background: var(--ll-bg-surface);
+    border: 1px solid var(--ll-border);
+    font-size: 0.84em;
+}
+
+.lodge-lore-status-dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--ll-success);
+    margin-right: 6px;
+}
+
+.lodge-lore-status-dot.offline {
+    background: var(--ll-danger);
+}
+
+.lodge-lore-estate-badge {
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--ll-accent-soft);
+    border: 1px solid rgba(217, 119, 6, 0.4);
+    color: #fbbf24;
+    font-size: 0.85em;
+    font-weight: 600;
+}
+
+#lodge_lore_settings,
+.lodge-lore-settings,
+.lodge-lore-settings *,
+.lodge-lore-settings *::before,
+.lodge-lore-settings *::after {
+    box-sizing: border-box;
+}
+
+#lodge_lore_settings,
+.lodge-lore-settings {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: hidden;
+}
+
+.lodge-lore-settings .inline-drawer,
+.lodge-lore-settings .inline-drawer-content {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: hidden;
+}
+
+.lodge-lore-card-section {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    border: 1px solid var(--ll-border);
+    border-radius: 8px;
+    padding: 8px 10px;
+    margin-bottom: 8px;
+    background: var(--ll-bg-surface);
+    overflow-x: hidden;
+}
+
+.lodge-lore-card-section summary {
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 0.9em;
+    color: var(--ll-text-primary);
+    user-select: none;
+}
+
+.lodge-lore-form-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 8px;
+    min-width: 0;
+    max-width: 100%;
+}
+
+.lodge-lore-form-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 8px;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.86em;
+    color: var(--ll-text-muted);
+    min-width: 0;
+    max-width: 100%;
+}
+
+.lodge-lore-form-row > span {
+    flex: 1 1 140px;
+    min-width: 0;
+    word-break: break-word;
+}
+
+.lodge-lore-form-row input,
+.lodge-lore-form-row select {
+    flex: 1 1 120px;
+    min-width: 0;
+    max-width: 100%;
+    width: 100%;
+    height: 30px;
+    font-size: 0.92em;
+    margin: 0 !important;
+}
+
+.lodge-lore-cmd-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(115px, 1fr));
+    gap: 6px;
+    margin-top: 8px;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+}
+
+.lodge-lore-cmd-grid .menu_button {
+    display: inline-flex !important;
+    flex-direction: row !important;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    width: 100% !important;
+    min-width: 0;
+    max-width: 100%;
+    min-height: 32px;
+    padding: 6px 8px !important;
+    font-size: 0.83em;
+    white-space: normal;
+    word-break: break-word;
+    line-height: 1.2;
+    text-align: center;
+    background: var(--ll-bg-elevated);
+    border: 1px solid var(--ll-border);
+    border-radius: 6px;
+}
+
+.lodge-lore-cmd-grid .menu_button:hover {
+    border-color: var(--ll-accent);
+}
+
+.lodge-lore-settings .lodge-lore-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.lodge-lore-settings .lodge-lore-output {
+    margin-top: 8px;
+    padding: 8px;
+    max-height: 220px;
+    overflow-y: auto;
+    font-size: 0.8em;
+    white-space: pre-wrap;
+    background: var(--ll-bg-base);
+    border: 1px solid var(--ll-border);
+    border-radius: 6px;
+}
+
+/* Unified Modal Shell */
+.lodge-lore-modal {
+    display: flex;
+    flex-direction: column;
+    height: 82vh;
+    max-height: 85vh;
+    overflow: hidden;
+    gap: 8px;
+    text-align: left;
+    color: var(--ll-text-primary);
+}
+
+.lodge-lore-modal-toolbar,
+.lodge-lore-realm-bar,
+.lodge-lore-tabs,
+.lodge-lore-loc-panel,
+.lodge-lore-state-toolbar,
+.lodge-lore-bulk-bar,
+.lodge-lore-pager,
+.lodge-lore-modal-status,
+.lodge-lore-diag-bar {
+    flex: 0 0 auto;
+}
+
+.lodge-lore-modal-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: var(--ll-bg-surface);
+    border: 1px solid var(--ll-border);
+}
+
+.lodge-lore-modal-toolbar input {
+    flex: 1 1 200px;
+}
+
+.lodge-lore-modal-toolbar select {
+    flex: 0 1 165px;
+}
+
+.lodge-lore-modal-toolbar .menu_button,
+.lodge-lore-diag-bar .menu_button,
+.lodge-lore-state-toolbar .menu_button {
+    flex: 0 0 auto;
+    width: auto;
+    min-width: max-content;
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 6px 12px;
+    margin: 0;
+    min-height: 32px;
+    border-radius: 6px;
+    font-size: 0.88em;
+    font-weight: 500;
+}
+
+.lodge-lore-growth-main .lodge-lore-modal-toolbar select {
+    flex: 1 1 240px;
+    min-width: 200px;
+    max-width: 420px;
+}
+
+.lodge-lore-modal-status {
+    font-size: 0.84em;
+    color: var(--ll-text-muted);
+    padding: 0 2px;
+}
+
+.lodge-lore-table-wrap {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: auto;
+    border: 1px solid var(--ll-border);
+    border-radius: 8px;
+    background: var(--ll-bg-surface);
+}
+
+.lodge-lore-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.86em;
+}
+
+.lodge-lore-table th,
+.lodge-lore-table td {
+    padding: 6px 8px;
+    border-bottom: 1px solid var(--ll-border);
+    vertical-align: middle;
+}
+
+.lodge-lore-table th {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    background: var(--ll-bg-elevated);
+    border-bottom: 1px solid var(--ll-border-strong);
+    text-align: left;
+    white-space: nowrap;
+}
+
+.lodge-lore-table tbody tr:hover {
+    background: rgba(255, 255, 255, 0.03);
+}
+
+.lodge-lore-frag-title {
+    font-weight: 600;
+    color: var(--ll-text-primary);
+}
+
+.lodge-lore-frag-meta {
+    font-size: 0.8em;
+    color: var(--ll-text-muted);
+}
+
+.lodge-lore-prio-input {
+    width: 72px;
+}
+
+.lodge-lore-keys-input {
+    width: 100%;
+    min-width: 160px;
+}
+
+.lodge-lore-row-saved {
+    font-size: 0.78em;
+    color: var(--ll-success);
+    margin-left: 4px;
+}
+
+/* Type & Source Badges */
+.lodge-lore-type-badge {
+    display: inline-block;
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-size: 0.72em;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    margin-right: 4px;
+}
+
+.lodge-lore-type-badge[data-type="anchor"] { background: rgba(217, 119, 6, 0.25); color: #fbbf24; }
+.lodge-lore-type-badge[data-type="episodic_memory"] { background: rgba(96, 165, 250, 0.22); color: #93c5fd; }
+.lodge-lore-type-badge[data-type="world_lore"] { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; }
+.lodge-lore-type-badge[data-type="character_growth"] { background: rgba(192, 132, 252, 0.22); color: #d8b4fe; }
+.lodge-lore-type-badge[data-type="lodge_state"] { background: rgba(245, 158, 11, 0.22); color: #fcd34d; }
+
+/* Archive Search */
+.lodge-lore-archive-list {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    overflow-y: auto;
+    padding-right: 4px;
+}
+
+.lodge-lore-archive-card {
+    border: 1px solid var(--ll-border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    background: var(--ll-bg-surface);
+    cursor: pointer;
+}
+
+.lodge-lore-archive-card:hover {
+    border-color: var(--ll-border-strong);
+    background: var(--ll-bg-elevated);
+}
+
+.lodge-lore-archive-header {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+    font-size: 0.85em;
+    margin-bottom: 4px;
+}
+
+.lodge-lore-archive-badge {
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-size: 0.78em;
+    font-weight: 600;
+    background: var(--ll-accent-soft);
+    color: #fbbf24;
+}
+
+.lodge-lore-archive-snippet {
+    font-size: 0.9em;
+    line-height: 1.45;
+    white-space: pre-wrap;
+}
+
+.lodge-lore-archive-snippet mark {
+    background: rgba(217, 119, 6, 0.35);
+    color: inherit;
+    padding: 0 2px;
+    border-radius: 2px;
+}
+
+.lodge-lore-archive-context {
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid var(--ll-border);
+    cursor: default;
+}
+
+.lodge-lore-context-msg {
+    padding: 6px 8px;
+    margin-bottom: 4px;
+    border-radius: 4px;
+    font-size: 0.84em;
+    background: var(--ll-bg-base);
+    white-space: pre-wrap;
+}
+
+.lodge-lore-context-target {
+    border-left: 3px solid var(--ll-success);
+    background: rgba(16, 185, 129, 0.1);
+}
+
+.lodge-lore-promote-box {
+    margin-top: 8px;
+    padding: 8px;
+    border: 1px dashed var(--ll-border-strong);
+    border-radius: 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.lodge-lore-pager {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.85em;
+}
+
+/* Character Growth Two-Column Inspector */
+.lodge-lore-growth-split {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: 280px 1fr;
+    gap: 12px;
+}
+
+.lodge-lore-growth-sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    border: 1px solid var(--ll-border);
+    border-radius: 8px;
+    padding: 8px;
+    background: var(--ll-bg-surface);
+    min-height: 0;
+}
+
+.lodge-lore-growth-roster {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.lodge-lore-roster-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 6px 8px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 0.86em;
+    border: 1px solid transparent;
+}
+
+.lodge-lore-roster-item:hover {
+    background: var(--ll-bg-elevated);
+}
+
+.lodge-lore-roster-item.active {
+    background: var(--ll-accent-soft);
+    border-color: rgba(217, 119, 6, 0.5);
+    font-weight: 600;
+}
+
+.lodge-lore-growth-main {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-height: 0;
+    overflow-y: auto;
+}
+
+.lodge-lore-growth-stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 8px 10px;
+    border-radius: 6px;
+    background: var(--ll-bg-surface);
+    border: 1px solid var(--ll-border);
+    font-size: 0.85em;
+}
+
+.lodge-lore-growth-textarea {
+    width: 100%;
+    flex: 1 1 240px;
+    min-height: 220px;
+    font-family: inherit;
+    font-size: 0.9em;
+    line-height: 1.45;
+    resize: vertical;
+}
+
+.lodge-lore-growth-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    align-items: center;
+}
+
+.lodge-lore-growth-controls label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    cursor: pointer;
+    white-space: nowrap;
+    font-size: 0.88em;
+}
+
+/* Visual Prompt & Diagnostics */
+.lodge-lore-diag-bar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px;
+    border-radius: 6px;
+    background: var(--ll-bg-surface);
+    border: 1px solid var(--ll-border);
+    font-size: 0.85em;
+}
+
+.lodge-lore-modal.lodge-lore-visual-modal {
+    height: auto;
+    max-height: 85vh;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.lodge-lore-visual-modal .lodge-lore-growth-textarea {
+    min-height: 150px;
+    flex: 0 0 auto;
+}
+
+.lodge-lore-visual-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    flex: 0 0 auto;
+}
+
+.lodge-lore-visual-toolbar select {
+    flex: 1 1 220px;
+}
+
+.lodge-lore-visual-preview {
+    margin-top: 4px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    align-items: center;
+    flex: 0 0 auto;
+}
+
+.lodge-lore-visual-preview img {
+    max-width: 100%;
+    max-height: 360px;
+    border-radius: 8px;
+    border: 1px solid var(--ll-border-strong);
+    object-fit: contain;
+}
+
+.lodge-lore-visual-preview .lodge-lore-actions {
+    flex: 0 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: center;
+}
+
+/* Sprite Engine Modal */
+.lodge-lore-modal.lodge-lore-sprite-modal {
+    height: auto;
+    max-height: 86vh;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.lodge-lore-sprite-context {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    padding: 8px 10px;
+    border: 1px solid var(--ll-border);
+    border-radius: 8px;
+    background: var(--ll-bg-surface);
+    font-size: 0.85em;
+}
+
+.lodge-lore-sprite-ctx-box {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+}
+
+.lodge-lore-sprite-ctx-box b {
+    color: var(--ll-text-muted);
+    font-size: 0.85em;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.lodge-lore-sprite-ctx-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+}
+
+.lodge-lore-mini-btn {
+    padding: 2px 7px !important;
+    font-size: 0.78em !important;
+    line-height: 1.2 !important;
+    min-height: 0 !important;
+    width: auto !important;
+}
+
+.lodge-lore-sprite-profile-row {
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+}
+
+.lodge-lore-sprite-avatar-thumb {
+    width: 62px;
+    height: 84px;
+    object-fit: cover;
+    border-radius: 6px;
+    border: 1px solid var(--ll-border);
+    flex: 0 0 auto;
+    background: rgba(0, 0, 0, 0.25);
+}
+
+.lodge-lore-sprite-profile-input {
+    width: 100%;
+    min-height: 82px;
+    max-height: 180px;
+    resize: vertical;
+    font-size: 0.94em !important;
+    line-height: 1.38 !important;
+    padding: 6px 8px !important;
+}
+
+.lodge-lore-sprite-ctx-val {
+    max-height: 150px;
+    overflow-y: auto;
+    line-height: 1.38;
+    word-break: break-word;
+    white-space: pre-wrap;
+}
+
+.lodge-lore-sprite-prompt-inspector {
+    border: 1px solid var(--ll-border);
+    border-radius: 6px;
+    background: var(--ll-bg-surface);
+    padding: 6px 10px;
+    font-size: 0.85em;
+}
+
+.lodge-lore-sprite-prompt-inspector summary {
+    cursor: pointer;
+    font-weight: 600;
+    color: var(--ll-text-muted);
+    user-select: none;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.lodge-lore-sprite-prompt-preview {
+    margin: 6px 0 0 0;
+    padding: 8px !important;
+    width: 100%;
+    min-height: 120px;
+    max-height: 240px;
+    resize: vertical;
+    border-radius: 4px;
+    background: rgba(0, 0, 0, 0.28) !important;
+    color: var(--ll-text, #eee) !important;
+    font-family: inherit;
+    font-size: 0.92em !important;
+    line-height: 1.4 !important;
+}
+
+.lodge-lore-sprite-config {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    padding: 8px 10px;
+    border: 1px solid var(--ll-border);
+    border-radius: 8px;
+    background: var(--ll-bg-surface);
+    font-size: 0.85em;
+}
+
+.lodge-lore-sprite-config label {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.lodge-lore-sprite-config label.lodge-lore-sprite-chk {
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+}
+
+.lodge-lore-sprite-progress-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.lodge-lore-sprite-progress-bar {
+    width: 100%;
+    height: 8px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.08);
+    overflow: hidden;
+    border: 1px solid var(--ll-border);
+}
+
+.lodge-lore-sprite-progress-fill {
+    height: 100%;
+    width: 0%;
+    background: var(--ll-accent, #d4af37);
+    transition: width 0.25s ease;
+}
+
+.lodge-lore-sprite-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.lodge-lore-sprite-card {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 8px;
+    border: 1px solid var(--ll-border);
+    border-radius: 8px;
+    background: var(--ll-bg-surface);
+}
+
+.lodge-lore-sprite-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 4px;
+    font-size: 0.85em;
+}
+
+.lodge-lore-sprite-card-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+
+.lodge-lore-sprite-regen-one,
+.lodge-lore-sprite-del-emotion {
+    padding: 1px 6px !important;
+    min-height: 20px !important;
+    font-size: 0.85em !important;
+    line-height: 1.1 !important;
+}
+
+.lodge-lore-sprite-del-emotion:hover {
+    border-color: rgba(235, 90, 90, 0.7) !important;
+    color: #ff8e8e !important;
+}
+
+.lodge-lore-sprite-top-bar {
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.lodge-lore-sprite-inline-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    border: 1px solid rgba(212, 175, 55, 0.45);
+    border-radius: 8px;
+    background: rgba(212, 175, 55, 0.08);
+    font-size: 0.88em;
+}
+
+.lodge-lore-sprite-inline-label {
+    font-weight: 600;
+    color: #f3d675;
+    white-space: nowrap;
+}
+
+.lodge-lore-sprite-inline-input {
+    flex: 1 1 180px;
+    min-width: 140px;
+    font-size: 0.94em !important;
+    padding: 4px 8px !important;
+}
+
+.lodge-lore-sprite-set-actions {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+}
+
+.lodge-lore-btn-gold {
+    border-color: rgba(212, 175, 55, 0.65) !important;
+    background: rgba(212, 175, 55, 0.16) !important;
+    color: #f3d675 !important;
+}
+
+.lodge-lore-sprite-attire-input,
+.lodge-lore-sprite-framing-input {
+    width: 100%;
+    min-height: 54px;
+    max-height: 180px;
+    resize: vertical;
+    font-size: 0.92em !important;
+    line-height: 1.35 !important;
+    padding: 6px 8px !important;
+}
+
+.lodge-lore-sprite-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.lodge-lore-sprite-consistency {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 5px;
+    border-radius: 999px;
+    font-size: 0.72em;
+    font-weight: 600;
+    line-height: 1.3;
+    border: 1px solid transparent;
+}
+
+.lodge-lore-sprite-consistency[data-status="anchor"] {
+    background: rgba(130, 170, 255, 0.14);
+    border-color: rgba(130, 170, 255, 0.4);
+    color: #9ec0ff;
+}
+
+.lodge-lore-sprite-consistency[data-status="consistent"] {
+    background: rgba(68, 196, 118, 0.16);
+    border-color: rgba(68, 196, 118, 0.45);
+    color: #7ae5a2;
+}
+
+.lodge-lore-sprite-consistency[data-status="drift"] {
+    background: rgba(245, 166, 35, 0.18);
+    border-color: rgba(245, 166, 35, 0.55);
+    color: #ffc564;
+}
+
+.lodge-lore-sprite-card-footer {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-top: auto;
+}
+
+.lodge-sprite-card-prompt {
+    resize: vertical;
+    min-height: 44px;
+    max-height: 84px;
+    line-height: 1.3;
+    white-space: normal;
+    word-break: break-word;
+    width: 100%;
+    box-sizing: border-box;
+    font-size: 11px;
+}
+
+.lodge-lore-framing-drift-notice {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    color: #ffc564;
+    background: rgba(245, 166, 35, 0.12);
+    border: 1px solid rgba(245, 166, 35, 0.35);
+    border-radius: 4px;
+    padding: 2px 8px;
+    line-height: 1.3;
+}
+
+.lodge-lore-emotions-checklist-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 8px;
+    max-height: 52vh;
+    overflow-y: auto;
+    padding: 6px;
+    background: rgba(0, 0, 0, 0.25);
+    border-radius: 6px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.lodge-lore-emotion-check-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 6px 8px;
+    border-radius: 5px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    cursor: pointer;
+    font-size: 11.5px;
+    user-select: none;
+    transition: background 0.15s ease;
+}
+
+.lodge-lore-emotion-check-item:hover {
+    background: rgba(212, 175, 55, 0.1);
+    border-color: rgba(212, 175, 55, 0.25);
+}
+
+.lodge-lore-emotion-check-item input[type="checkbox"] {
+    margin-top: 2px;
+    cursor: pointer;
+}
+
+.lodge-lore-emotion-check-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    flex: 1;
+    min-width: 0;
+}
+
+.lodge-lore-emotion-check-text b {
+    color: #f3d675;
+    font-size: 12px;
+}
+
+.lodge-lore-emotion-check-text small {
+    opacity: 0.8;
+    line-height: 1.25;
+    word-break: break-word;
+}
+
+.lodge-lore-sprite-cue-input {
+    width: 100%;
+    font-size: 0.78em !important;
+    padding: 3px 6px !important;
+    opacity: 0.9;
+}
+
+.lodge-lore-sprite-seed-badge {
+    font-size: 0.72em;
+    color: #9ec0ff;
+    opacity: 0.88;
+}
+
+.lodge-lore-sprite-del-file {
+    padding: 1px 5px !important;
+    min-height: 20px !important;
+    font-size: 0.8em !important;
+    line-height: 1.1 !important;
+}
+
+.lodge-lore-checkerboard .lodge-lore-sprite-thumb {
+    background-color: #2b2b2b !important;
+    background-image:
+        linear-gradient(45deg, #444 25%, transparent 25%),
+        linear-gradient(-45deg, #444 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #444 75%),
+        linear-gradient(-45deg, transparent 75%, #444 75%) !important;
+    background-size: 16px 16px !important;
+    background-position: 0 0, 0 8px, 8px -8px, -8px 0 !important;
+}
+
+.lodge-lore-sprite-stage-preview-box {
+    border: 1px solid var(--ll-border);
+    border-radius: 8px;
+    background: rgba(14, 15, 20, 0.9);
+    padding: 10px;
+}
+
+.lodge-lore-sprite-stage-mock {
+    display: flex;
+    align-items: flex-end;
+    gap: 16px;
+    height: 240px;
+    overflow: hidden;
+    background: radial-gradient(circle at 22% 55%, rgba(65, 80, 110, 0.25), rgba(10, 11, 16, 0.95));
+    border-radius: 6px;
+    padding: 8px 14px 0 14px;
+}
+
+.lodge-lore-sprite-stage-char {
+    width: 170px;
+    height: 230px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    flex: 0 0 auto;
+}
+
+.lodge-lore-sprite-stage-char img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    object-position: bottom center;
+}
+
+.lodge-lore-sprite-stage-chat-mock {
+    flex: 1;
+    align-self: center;
+    padding: 12px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(0, 0, 0, 0.45);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.lodge-lore-sprite-badge {
+    padding: 2px 6px;
+    border-radius: 999px;
+    font-size: 0.72em;
+    border: 1px solid var(--ll-border);
+}
+
+.lodge-lore-sprite-badge[data-state="completed"] {
+    background: rgba(46, 204, 113, 0.16);
+    border-color: rgba(46, 204, 113, 0.45);
+    color: #8ce9ad;
+}
+
+.lodge-lore-sprite-badge[data-state="generating"] {
+    background: rgba(212, 175, 55, 0.2);
+    border-color: rgba(212, 175, 55, 0.55);
+    color: #f3c669;
+}
+
+.lodge-lore-sprite-thumb {
+    width: 100%;
+    aspect-ratio: 3 / 4;
+    border-radius: 6px;
+    border: 1px dashed var(--ll-border);
+    background: repeating-conic-gradient(rgba(255,255,255,0.04) 0% 25%, transparent 0% 50%) 50% / 14px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    font-size: 0.78em;
+    color: var(--ll-text-muted);
+    text-align: center;
+    padding: 4px;
+}
+
+.lodge-lore-sprite-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.lodge-lore-st-action-cell {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    align-items: center;
+}
+
+@media (max-width: 900px) {
+    .lodge-lore-sprite-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .lodge-lore-sprite-context,
+    .lodge-lore-sprite-config {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Server Console / Live Logs Modal */
+.lodge-lore-modal.lodge-lore-logs-modal {
+    height: auto;
+    max-height: 85vh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.lodge-lore-logs-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+}
+
+.lodge-lore-logs-modal label {
+    white-space: nowrap;
+}
+
+.lodge-lore-logs-modal input[type="checkbox"] {
+    width: auto !important;
+    flex: 0 0 auto !important;
+}
+
+.lodge-lore-logs-pill.active {
+    background: var(--ll-accent-soft, rgba(212, 175, 55, 0.22));
+    border-color: var(--ll-accent, #d4af37);
+}
+
+.lodge-lore-logs-viewport {
+    max-height: 60vh;
+    min-height: 320px;
+    overflow-y: auto;
+    padding: 10px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--ll-border-strong);
+    background: #0c0e12;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 12px;
+    line-height: 1.45;
+    white-space: pre-wrap;
+    word-break: break-word;
+    color: #d6dbe4;
+}
+
+.lodge-lore-log-line {
+    padding: 1px 0;
+}
+
+.lodge-lore-log-line.log-error {
+    color: #ff7b7b;
+}
+
+.lodge-lore-log-line.log-warn {
+    color: #f3c669;
+}
+
+.lodge-lore-log-line.log-lodge {
+    color: #7ee0b6;
+}
+
+.lodge-lore-log-line.log-info {
+    color: #cfd6e0;
+}
+
+.lodge-lore-restart-btn {
+    border-color: rgba(243, 198, 105, 0.48) !important;
+    color: #f3c669 !important;
+}
+
+.lodge-lore-restart-btn:hover {
+    background: rgba(243, 198, 105, 0.14) !important;
+}
+
+.lodge-lore-restart-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+/* Manage Locations & RP Roster */
+.lodge-lore-loc-panel {
+    border: 1px solid var(--ll-border);
+    border-radius: 8px;
+    padding: 6px 10px;
+    background: var(--ll-bg-surface);
+}
+
+.lodge-lore-loc-summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 0.9em;
+    user-select: none;
+    list-style: none;
+}
+
+.lodge-lore-loc-summary::-webkit-details-marker {
+    display: none;
+}
+
+.lodge-lore-loc-add {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+    align-items: center;
+}
+
+.lodge-lore-loc-add input {
+    flex: 1 1 180px;
+}
+
+.lodge-lore-loc-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+    gap: 8px;
+    margin-top: 8px;
+    max-height: 185px;
+    overflow-y: auto;
+    padding-right: 4px;
+}
+
+.lodge-lore-loc-pill {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 6px;
+    border-radius: 6px;
+    background: var(--ll-bg-elevated);
+    border: 1px solid var(--ll-border);
+    min-width: 0;
+}
+
+.lodge-lore-loc-pill input {
+    flex: 1 1 auto;
+    min-width: 0;
+    text-overflow: ellipsis;
+    font-size: 0.84em;
+}
+
+.lodge-lore-loc-pill .menu_button {
+    padding: 3px 7px !important;
+    min-width: 26px;
+    width: auto !important;
+    flex: 0 0 auto;
+}
+
+.lodge-lore-realm-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--ll-border);
+}
+
+.lodge-lore-realm-tab {
+    display: inline-flex !important;
+    flex-direction: row !important;
+    align-items: center;
+    gap: 5px;
+    width: auto !important;
+    white-space: nowrap !important;
+    padding: 5px 11px !important;
+    font-size: 0.85em;
+    border-radius: 999px !important;
+}
+
+.lodge-lore-realm-tab.active {
+    background: var(--ll-accent-soft) !important;
+    border-color: var(--ll-accent) !important;
+    font-weight: 600;
+}
+
+.lodge-lore-state-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+}
+
+.lodge-lore-state-toolbar input {
+    flex: 1 1 260px;
+}
+
+.lodge-lore-filter-pills {
+    display: flex;
+    gap: 4px;
+    align-items: center;
+}
+
+.lodge-lore-filter-pill {
+    padding: 4px 10px !important;
+    width: auto !important;
+    white-space: nowrap !important;
+    font-size: 0.82em;
+}
+
+.lodge-lore-filter-pill.active {
+    background: var(--ll-accent-soft) !important;
+    border-color: var(--ll-accent) !important;
+    font-weight: 600;
+}
+
+.lodge-lore-bulk-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    padding: 6px 10px;
+    border-radius: 6px;
+    background: var(--ll-accent-soft);
+    border: 1px solid rgba(217, 119, 6, 0.4);
+    font-size: 0.86em;
+}
+
+.lodge-lore-state-table-wrap {
+    flex: 1 1 auto;
+    min-height: 0;
+    padding-bottom: 16px;
+}
+
+.lodge-lore-state-table td input.text_pole,
+.lodge-lore-state-table td select.text_pole {
+    width: 100%;
+    min-width: 0;
+    font-size: 0.92em;
+}
+
+.lodge-lore-char-cell {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 175px;
+}
+
+.lodge-lore-realm-pip {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex: 0 0 auto;
+    background: #6b7280;
+}
+
+.lodge-lore-realm-pip[data-realm="baker_lake_lodge"] { background: #34d399; }
+
+.lodge-lore-row-dirty td:first-child {
+    border-left: 3px solid var(--ll-accent);
+}
+
+.lodge-lore-attire-cell {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 190px;
+}
+
+.lodge-lore-combo-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+    width: 100%;
+}
+
+.lodge-lore-combo-wrap input.text_pole {
+    padding-right: 22px;
+}
+
+.lodge-lore-combo-clear {
+    position: absolute;
+    right: 4px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: transparent;
+    border: none;
+    color: var(--ll-text-muted);
+    cursor: pointer;
+    font-size: 14px;
+    line-height: 1;
+    padding: 2px 4px;
+    opacity: 0;
+    transition: opacity 0.15s ease, color 0.15s ease;
+}
+
+.lodge-lore-combo-wrap:hover .lodge-lore-combo-clear,
+.lodge-lore-combo-wrap:focus-within .lodge-lore-combo-clear {
+    opacity: 0.85;
+}
+
+.lodge-lore-combo-clear:hover {
+    opacity: 1 !important;
+    color: var(--ll-danger);
+}
+
+/* Type Badges & Director's Toolkit Switchboard */
+.lodge-lore-type-badge[data-type="toolkit"] {
+    background: rgba(245, 158, 11, 0.22);
+    color: #fbbf24;
+    border-color: rgba(245, 158, 11, 0.45);
+}
+
+.lodge-lore-type-badge[data-type="kb"] {
+    background: rgba(236, 72, 153, 0.18);
+    color: #f472b6;
+    border-color: rgba(236, 72, 153, 0.4);
+}
+
+.lodge-lore-tk-list {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+    gap: 10px;
+    align-content: start;
+}
+
+.lodge-lore-tk-card {
+    border: 1px solid var(--ll-border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    background: var(--ll-bg-surface);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.lodge-lore-tk-card.active {
+    border-color: rgba(217, 119, 6, 0.55);
+    background: rgba(217, 119, 6, 0.06);
+}
+
+.lodge-lore-tk-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.lodge-lore-tk-title {
+    font-weight: 600;
+    font-size: 0.92em;
+    color: var(--ll-text-primary);
+}
+
+.lodge-lore-tk-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex: 0 0 auto;
+}
+
+.lodge-lore-tk-switch {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    cursor: pointer;
+}
+
+.lodge-lore-tk-switch input {
+    position: absolute;
+    opacity: 0;
+    width: 0;
+    height: 0;
+}
+
+.lodge-lore-tk-slider {
+    width: 38px;
+    height: 20px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.14);
+    border: 1px solid var(--ll-border-strong);
+    position: relative;
+    transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.lodge-lore-tk-slider::after {
+    content: '';
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: #d1d5db;
+    transition: transform 0.15s ease, background 0.15s ease;
+}
+
+.lodge-lore-tk-switch input:checked + .lodge-lore-tk-slider {
+    background: var(--ll-accent);
+    border-color: var(--ll-accent);
+}
+
+.lodge-lore-tk-switch input:checked + .lodge-lore-tk-slider::after {
+    transform: translateX(18px);
+    background: #141519;
+}
+
+.lodge-lore-tk-preview {
+    font-size: 0.83em;
+    color: var(--ll-text-muted);
+    line-height: 1.35;
+}
+
+.lodge-lore-tk-full-wrap {
+    position: relative;
+    margin-top: 4px;
+}
+
+.lodge-lore-tk-copy-full {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    z-index: 2;
+    padding: 2px 8px !important;
+    font-size: 0.78em !important;
+    min-height: 22px !important;
+}
+
+.lodge-lore-tk-copied {
+    border-color: #44b284 !important;
+    color: #8ce9ad !important;
+    background: rgba(68, 178, 132, 0.18) !important;
+}
+
+.lodge-lore-tk-full {
+    font-size: 0.82em;
+    color: var(--ll-text-primary);
+    white-space: pre-wrap;
+    background: var(--ll-bg-base);
+    border: 1px solid var(--ll-border);
+    border-radius: 6px;
+    padding: 8px 118px 8px 8px;
+    max-height: 180px;
+    overflow-y: auto;
+    user-select: text;
+    -webkit-user-select: text;
+}
+
+/* Manage Fragments Visibility & Action Polish */
+.lodge-lore-vis-select {
+    min-width: 148px;
+    width: 148px;
+}
+
+.lodge-lore-frag-clickable {
+    cursor: pointer;
+}
+
+.lodge-lore-frag-clickable:hover .lodge-lore-frag-title {
+    color: var(--ll-accent);
+}
+
+.lodge-lore-row-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+}
+
+/* Fragment Inspector / Editor Modal */
+.popup:has(#lodge-lore-fragment-editor) {
+    width: min(92vw, 960px) !important;
+    max-width: 960px !important;
+}
+
+.popup:has(#lodge-lore-fragment-editor) .popup-controls {
+    display: none !important;
+}
+
+#lodge-lore-fragment-editor {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    height: auto;
+    max-height: 88vh;
+    overflow: hidden;
+}
+
+.lodge-lore-ed-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding-right: 6px;
+}
+
+.lodge-lore-ed-header {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--ll-border);
+}
+
+.lodge-lore-ed-meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.lodge-lore-ed-id {
+    font-weight: 700;
+    font-size: 0.92em;
+    padding: 3px 8px;
+    border-radius: 6px;
+    background: var(--ll-accent-soft);
+    color: #fbbf24;
+    border: 1px solid rgba(217, 119, 6, 0.4);
+}
+
+.lodge-lore-ed-source {
+    font-size: 0.8em;
+    padding: 3px 8px;
+    border-radius: 6px;
+    background: var(--ll-bg-elevated);
+    color: var(--ll-text-muted);
+    border: 1px solid var(--ll-border);
+}
+
+.lodge-lore-ed-grid-4 {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.lodge-lore-ed-grid-keys {
+    display: grid;
+    grid-template-columns: 1fr 110px;
+    gap: 8px;
+    align-items: end;
+}
+
+.lodge-lore-ed-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.lodge-lore-ed-field label {
+    font-size: 0.78em;
+    font-weight: 600;
+    color: var(--ll-text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+}
+
+.lodge-lore-ed-toggles {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.lodge-lore-ed-pill-chk {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--ll-border);
+    background: var(--ll-bg-surface);
+    font-size: 0.83em;
+    cursor: pointer;
+    user-select: none;
+}
+
+.lodge-lore-ed-entities {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+    padding: 8px;
+    border-radius: 8px;
+    border: 1px solid var(--ll-border);
+    background: var(--ll-bg-surface);
+}
+
+.lodge-lore-entity-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 8px;
+    border-radius: 999px;
+    font-size: 0.8em;
+    background: var(--ll-bg-elevated);
+    border: 1px solid var(--ll-border-strong);
+    color: var(--ll-text-primary);
+}
+
+.lodge-lore-entity-tag button {
+    background: transparent;
+    border: none;
+    color: var(--ll-text-muted);
+    cursor: pointer;
+    padding: 0 2px;
+    font-size: 1.05em;
+    line-height: 1;
+}
+
+.lodge-lore-entity-tag button:hover {
+    color: var(--ll-danger);
+}
+
+.lodge-lore-ed-content-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.lodge-lore-ed-counter {
+    font-size: 0.8em;
+    color: var(--ll-text-muted);
+}
+
+#lodge_lore_ed_content {
+    width: 100%;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.88em;
+    line-height: 1.45;
+    resize: vertical;
+    min-height: 140px;
+    max-height: 45vh;
+}
+
+.lodge-lore-ed-label-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.lodge-lore-ed-label-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.lodge-lore-ed-scan-scope {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.78em;
+    color: var(--ll-text-muted);
+    cursor: pointer;
+    text-transform: none !important;
+    letter-spacing: 0 !important;
+    font-weight: 500 !important;
+}
+
+.lodge-lore-ed-clear-link {
+    background: transparent;
+    border: none;
+    padding: 0;
+    color: #f87171;
+    font-size: 0.8em;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
+.lodge-lore-ed-clear-link:hover {
+    color: #fca5a5;
+}
+
+.lodge-lore-ed-entity-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+}
+
+.lodge-lore-ed-entity-action-btn {
+    height: 36px !important;
+    padding: 0 14px !important;
+    white-space: nowrap !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 6px !important;
+    border-radius: 6px !important;
+    font-weight: 600 !important;
+    font-size: 12.5px !important;
+    cursor: pointer !important;
+    width: auto !important;
+    flex: 0 0 auto !important;
+    background: rgba(212, 175, 55, 0.14) !important;
+    border: 1px solid rgba(212, 175, 55, 0.45) !important;
+    color: #f4d58d !important;
+}
+
+.lodge-lore-ed-entity-action-btn:hover {
+    background: rgba(212, 175, 55, 0.26) !important;
+    border-color: rgba(212, 175, 55, 0.75) !important;
+}
+
+.lodge-lore-ed-footer {
+    flex-shrink: 0;
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 10px;
+    padding-top: 12px;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    background: var(--ll-bg-modal, #18181b);
+}
+
+.lodge-lore-btn-primary {
+    background: var(--ll-accent) !important;
+    color: #141519 !important;
+    font-weight: 600 !important;
+    border-color: var(--ll-accent) !important;
+}
+
+.lodge-lore-btn-danger {
+    background: rgba(239, 68, 68, 0.16) !important;
+    color: #fca5a5 !important;
+    border-color: rgba(239, 68, 68, 0.45) !important;
+}
+
+/* Side-by-Side Compare & Merge Modal */
+.popup:has(#lodge-lore-compare-modal) {
+    width: min(96vw, 1440px) !important;
+    max-width: 1440px !important;
+}
+
+#lodge-lore-compare-modal {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    height: 84vh;
+    max-height: 84vh;
+}
+
+.lodge-lore-cmp-grid {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(320px, 1fr);
+    gap: 12px;
+    overflow-x: auto;
+    overflow-y: auto;
+}
+
+#lodge_lore_mgr_compare_bar {
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 5px 10px;
+}
+
+#lodge_lore_mgr_compare_bar .menu_button {
+    padding: 4px 10px;
+    min-height: 28px;
+    font-size: 0.85em;
+    white-space: nowrap;
+}
+
+.lodge-lore-cmp-col-card {
+    border: 1px solid var(--ll-border);
+    border-radius: 8px;
+    background: var(--ll-bg-surface);
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-height: 0;
+}
+
+.lodge-lore-cmp-head {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--ll-border);
+}
+
+.lodge-lore-cmp-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    align-items: center;
+}
+
+.lodge-lore-cmp-keys {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+
+.lodge-lore-cmp-key-pill {
+    font-size: 0.75em;
+    padding: 2px 6px;
+    border-radius: 4px;
+    background: var(--ll-bg-elevated);
+    border: 1px solid var(--ll-border);
+    color: var(--ll-text-muted);
+}
+
+.lodge-lore-cmp-key-pill.unique {
+    background: rgba(16, 185, 129, 0.14);
+    border-color: rgba(16, 185, 129, 0.4);
+    color: #6ee7b7;
+}
+
+.lodge-lore-cmp-body {
+    flex: 1 1 auto;
+    min-height: 180px;
+    overflow-y: auto;
+    background: var(--ll-bg-base);
+    border: 1px solid var(--ll-border);
+    border-radius: 6px;
+    padding: 8px;
+    font-size: 0.84em;
+    line-height: 1.45;
+    white-space: pre-wrap;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+.lodge-lore-diff-same {
+    color: var(--ll-text-muted);
+    opacity: 0.72;
+}
+
+.lodge-lore-diff-changed {
+    display: block;
+    background: rgba(217, 119, 6, 0.16);
+    border-left: 2px solid var(--ll-accent);
+    padding-left: 6px;
+    color: #fde68a;
+}
+
+.lodge-lore-cmp-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.lodge-lore-cmp-drawer {
+    flex: 0 0 auto;
+    border: 1px solid var(--ll-border);
+    border-radius: 8px;
+    padding: 8px 10px;
+    background: var(--ll-bg-surface);
+}
+
+/* Wardrobe & Boutique Builder */
+.lodge-lore-wardrobe-card {
+    border: 1px solid var(--ll-border);
+    border-radius: 8px;
+    padding: 8px 10px;
+    background: var(--ll-bg-surface);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.lodge-lore-wardrobe-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+}
+
+.lodge-lore-wardrobe-row input,
+.lodge-lore-wardrobe-row select {
+    flex: 1 1 150px;
+}
+
+.lodge-lore-tabs {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 8px;
+    border-bottom: 1px solid var(--ll-border);
+    padding-bottom: 8px;
+}
+
+.lodge-lore-tab-btn {
+    display: inline-flex !important;
+    flex-direction: row !important;
+    align-items: center;
+    gap: 6px;
+    width: auto !important;
+    white-space: nowrap !important;
+    padding: 6px 14px !important;
+}
+
+.lodge-lore-tab-btn.active {
+    background: var(--ll-accent-soft) !important;
+    border-color: var(--ll-accent) !important;
+    font-weight: 600;
+}
+
+.lodge-lore-wardrobe-pane {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    padding-bottom: 12px;
+}
+
+.lodge-lore-builder-actions {
+    display: flex;
+    flex-direction: row;
+    gap: 10px;
+    align-items: center;
+    justify-content: flex-end;
+    margin-top: 8px;
+}
+
+.lodge-lore-builder-actions .menu_button {
+    display: inline-flex !important;
+    flex-direction: row !important;
+    align-items: center;
+    gap: 6px;
+    width: auto !important;
+    white-space: nowrap !important;
+    padding: 6px 14px !important;
+}
+
+.lodge-lore-builder-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 8px;
+}
+
+.lodge-lore-slot-row {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 7px 9px;
+    border-radius: 6px;
+    background: var(--ll-bg-surface);
+    border: 1px solid var(--ll-border);
+}
+
+.lodge-lore-slot-filters {
+    display: grid;
+    grid-template-columns: 120px repeat(4, minmax(0, 1fr));
+    gap: 6px;
+    align-items: center;
+}
+
+.lodge-lore-slot-picker-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+}
+
+.lodge-lore-slot-picker-bar .lodge-lore-slot-picker {
+    flex: 1 1 260px;
+    min-width: 0;
+}
+
+.lodge-lore-slot-count {
+    font-size: 0.78em;
+    opacity: 0.82;
+    white-space: nowrap;
+    margin-left: auto;
+}
+
+.lodge-lore-slot-label {
+    font-size: 0.84em;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.lodge-lore-slot-row select,
+.lodge-lore-slot-row input {
+    width: 100%;
+    min-width: 0;
+    font-size: 0.84em;
+}
+
+/* ============================================================================
+   Safe Surface-Only Estate-Reactive Theme
+   Pure surface styling via body[data-lodge-theme] (zero layout overrides)
+   ============================================================================ */
+
+body[data-lodge-theme="baker"] {
+    --ll-glass-bg: rgba(24, 19, 15, 0.84);
+    --ll-glass-alt: rgba(34, 27, 21, 0.88);
+    --ll-border: rgba(212, 175, 55, 0.42);
+    --ll-accent: #d4af37;
+    --ll-speaker: #f3c669;
+    --ll-quote: #f7d996;
+    --ll-text: #f3ede4;
+}
+
+body[data-lodge-theme="slate"] {
+    --ll-glass-bg: rgba(18, 13, 17, 0.86);
+    --ll-glass-alt: rgba(28, 20, 26, 0.90);
+    --ll-border: rgba(196, 52, 82, 0.48);
+    --ll-accent: #d44262;
+    --ll-speaker: #ef839a;
+    --ll-quote: #f6b2c0;
+    --ll-text: #f2ecef;
+}
+
+body[data-lodge-theme="amber"] {
+    --ll-glass-bg: rgba(28, 18, 14, 0.84);
+    --ll-glass-alt: rgba(39, 25, 19, 0.88);
+    --ll-border: rgba(218, 126, 70, 0.46);
+    --ll-accent: #e0864c;
+    --ll-speaker: #f4aa78;
+    --ll-quote: #f9cba8;
+    --ll-text: #f6eee7;
+}
+
+body[data-lodge-theme="violet"] {
+    --ll-glass-bg: rgba(14, 22, 20, 0.85);
+    --ll-glass-alt: rgba(20, 32, 29, 0.89);
+    --ll-border: rgba(68, 178, 132, 0.44);
+    --ll-accent: #44b284;
+    --ll-speaker: #7ce0b6;
+    --ll-quote: #b0edd3;
+    --ll-text: #eaf4f0;
+}
+
+body[data-lodge-theme] #chat .mes,
+body[data-lodge-theme] #chat .mes.last_mes {
+    background-color: var(--ll-glass-bg);
+    border: 1px solid var(--ll-border);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+}
+
+body[data-lodge-theme] #chat .mes[is_user="true"] {
+    background-color: var(--ll-glass-alt);
+    border-color: var(--ll-accent);
+}
+
+body[data-lodge-theme] #chat .mes .name_text {
+    color: var(--ll-speaker);
+}
+
+body[data-lodge-theme] #chat .mes .mes_text {
+    color: var(--ll-text);
+}
+
+body[data-lodge-theme] #chat .mes .mes_text q {
+    color: var(--ll-quote);
+}
+
+body[data-lodge-theme] #send_form,
+body[data-lodge-theme] #send_textarea,
+body[data-lodge-theme] .drawer-content {
+    background-color: var(--ll-glass-bg);
+    border-color: var(--ll-border);
+}
+
+body[data-lodge-theme] #send_textarea {
+    color: var(--ll-text);
+}
+
+body[data-lodge-theme] #send_but:hover,
+body[data-lodge-theme] #options_button:hover,
+body[data-lodge-theme] #extensionsMenuButton:hover {
+    color: var(--ll-accent);
+}
+
+/* ============================================================================
+   Left-Stage Sprite Positioning & Natural Background Color Fix
+   ============================================================================ */
+
+#sheld {
+    z-index: 30;
+}
+
+#prome-stage {
+    justify-content: flex-start !important;
+    align-items: flex-end !important;
+    padding-left: 18px !important;
+    z-index: 35 !important;
+}
+
+#prome-stage .prome-actor-slot {
+    pointer-events: auto !important;
+    position: relative;
+}
+
+#prome-stage .prome-actor-sprite {
+    max-height: 80vh !important;
+    width: auto !important;
+    object-fit: contain !important;
+    cursor: grab;
+}
+
+#expression-wrapper,
+#visual-novel-wrapper,
+#visual-novel-wrapper .expression-holder,
+#expression-holder,
+.expression-holder {
+    display: none !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+}
+
+#lodge-sprite-stage {
+    position: fixed !important;
+    left: 18px;
+    right: auto !important;
+    bottom: 0;
+    top: auto !important;
+    z-index: 35 !important;
+    width: 220px;
+    height: fit-content !important;
+    min-width: 140px !important;
+    min-height: 0 !important;
+    max-width: 55vw !important;
+    max-height: 86vh !important;
+    resize: horizontal !important;
+    overflow: hidden !important;
+    pointer-events: auto !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: flex-end !important;
+    align-items: center !important;
+    touch-action: none;
+    user-select: none;
+    cursor: grab;
+}
+
+#lodge-sprite-stage:active {
+    cursor: grabbing;
+}
+
+#lodge-sprite-stage::-webkit-resizer {
+    background: linear-gradient(135deg, transparent 50%, rgba(212, 175, 55, 0.75) 50%);
+    border-radius: 0 0 4px 0;
+}
+
+#lodge-sprite-stage img,
+#lodge-sprite-img {
+    width: 100% !important;
+    height: auto !important;
+    max-width: 100% !important;
+    max-height: 82vh !important;
+    object-fit: contain !important;
+    object-position: bottom center !important;
+    display: block;
+    pointer-events: none;
+    user-select: none;
+    filter: drop-shadow(0 8px 24px rgba(0, 0, 0, 0.65));
+}
+
+.lodge-sprite-stage-reset {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    z-index: 4;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border-radius: 50%;
+    border: 1px solid rgba(212, 175, 55, 0.55);
+    background: rgba(18, 16, 14, 0.78);
+    color: #f4d58d;
+    font-size: 13px;
+    line-height: 1;
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity 0.16s ease, transform 0.16s ease;
+    pointer-events: auto;
+}
+
+#lodge-sprite-stage:hover .lodge-sprite-stage-reset {
+    opacity: 1;
+}
+
+.lodge-sprite-stage-reset:hover {
+    transform: scale(1.08);
+    background: rgba(34, 28, 22, 0.94);
+}
+
+.lodge-sprite-stage-badge {
+    position: absolute;
+    left: 50%;
+    bottom: 4px;
+    transform: translateX(-50%);
+    z-index: 4;
+    padding: 2px 8px;
+    border-radius: 999px;
+    border: 1px solid rgba(212, 175, 55, 0.4);
+    background: rgba(16, 14, 12, 0.72);
+    color: rgba(244, 213, 141, 0.92);
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    line-height: 1.3;
+    white-space: nowrap;
+    pointer-events: none;
+    user-select: none;
+    backdrop-filter: blur(4px);
+}
+
+#bg1,
+#bg_custom,
+.bg_custom {
+    filter: none !important;
+    mix-blend-mode: normal !important;
+    opacity: 1 !important;
+}
+
+#bg1::after,
+#bg_custom::after,
+.bg_custom::after {
+    background: transparent !important;
+    backdrop-filter: none !important;
+}
+
+.lodge-db-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 1px 8px;
+    margin: 2px 4px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    background: rgba(212, 175, 55, 0.14);
+    border: 1px solid rgba(212, 175, 55, 0.45);
+    color: #f3d27a;
+    vertical-align: middle;
+}
+
+.lodge-lore-an-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.lodge-lore-an-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 6px 8px;
+    border-radius: 6px;
+    background: rgba(0, 0, 0, 0.25);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    font-size: 12px;
+}
+
+.lodge-lore-an-badge {
+    display: inline-block;
+    padding: 1px 5px;
+    border-radius: 4px;
+    font-size: 10px;
+    background: rgba(212, 175, 55, 0.16);
+    border: 1px solid rgba(212, 175, 55, 0.35);
+    color: #f3d27a;
+    white-space: nowrap;
+}
+
+.lodge-somatic-pill {
+    margin-top: 8px;
+    display: inline-block;
+    max-width: 100%;
+    border-radius: 8px;
+    background: rgba(180, 68, 98, 0.12);
+    border: 1px solid rgba(218, 112, 140, 0.35);
+    font-size: 11.5px;
+}
+
+.lodge-somatic-pill > summary {
+    cursor: pointer;
+    padding: 2px 9px;
+    font-weight: 600;
+    color: #f2a7bc;
+    list-style: none;
+    user-select: none;
+}
+
+.lodge-somatic-pill > summary::-webkit-details-marker {
+    display: none;
+}
+
+.lodge-somatic-body {
+    padding: 6px 10px 8px;
+    border-top: 1px solid rgba(218, 112, 140, 0.22);
+    color: rgba(255, 255, 255, 0.88);
+    white-space: pre-wrap;
+    line-height: 1.4;
+}
+
+
+dialog.popup:has(#lodge-lore-dossier-modal),
+.popup:has(#lodge-lore-dossier-modal) {
+    z-index: 10050 !important;
+    width: min(1180px, 94vw);
+    height: 82vh;
+    min-width: 720px !important;
+    min-height: 480px !important;
+    max-width: 96vw !important;
+    max-height: 94vh !important;
+    resize: none !important;
+    overflow: hidden !important;
+    box-sizing: border-box !important;
+    position: fixed !important;
+}
+
+dialog.popup:has(#lodge-lore-dossier-modal) .popup-body,
+.popup:has(#lodge-lore-dossier-modal) .popup-body,
+dialog.popup:has(#lodge-lore-dossier-modal) .popup-content,
+.popup:has(#lodge-lore-dossier-modal) .popup-content {
+    height: 100% !important;
+    max-height: none !important;
+    overflow: hidden !important;
+    box-sizing: border-box !important;
+    display: flex !important;
+    flex-direction: column !important;
+    flex-grow: 1 !important;
+}
+
+.lodge-dossier-modal {
+    position: relative !important;
+    z-index: 10050 !important;
+    width: 100% !important;
+    height: 100% !important;
+    max-height: none !important;
+    min-height: 440px !important;
+    overflow: hidden !important;
+    display: flex !important;
+    flex-direction: column !important;
+    box-sizing: border-box !important;
+}
+
+.lodge-dossier-resize-handle {
+    position: absolute !important;
+    width: 18px !important;
+    height: 18px !important;
+    right: 2px !important;
+    bottom: 2px !important;
+    cursor: nwse-resize !important;
+    z-index: 10060 !important;
+    background: linear-gradient(135deg, transparent 40%, rgba(212, 175, 55, 0.7) 40%, rgba(212, 175, 55, 0.7) 52%, transparent 52%, transparent 66%, rgba(212, 175, 55, 0.9) 66%, rgba(212, 175, 55, 0.9) 78%, transparent 78%, transparent 88%, rgba(212, 175, 55, 1) 88%) !important;
+    border-radius: 0 0 6px 0 !important;
+    pointer-events: auto !important;
+    user-select: none !important;
+    touch-action: none !important;
+}
+
+.lodge-dossier-layout {
+    display: grid;
+    grid-template-columns: 260px minmax(0, 1fr);
+    gap: 12px;
+    height: 100%;
+    min-height: 0;
+}
+
+.lodge-dossier-sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    border-right: 1px solid var(--ll-border);
+    padding-right: 10px;
+    min-height: 0;
+}
+
+.lodge-dossier-sidebar-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.lodge-dossier-roster {
+    flex: 1;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.lodge-dossier-roster-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 8px;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.03);
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.lodge-dossier-roster-item.is-selected {
+    border-color: rgba(212, 175, 55, 0.65);
+    background: rgba(212, 175, 55, 0.12);
+}
+
+.lodge-dossier-roster-item img {
+    width: 32px;
+    height: 40px;
+    object-fit: cover;
+    border-radius: 4px;
+    flex: 0 0 auto;
+}
+
+.lodge-dossier-roster-meta {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.lodge-dossier-roster-meta b,
+.lodge-dossier-roster-meta small {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.lodge-dossier-pulse-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    flex: 0 0 auto;
+}
+
+.lodge-dossier-main {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-height: 0;
+    overflow-y: auto;
+    padding-right: 4px;
+}
+
+.lodge-dossier-header {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--ll-border);
+}
+
+.lodge-dossier-hero {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.lodge-dossier-avatar {
+    width: 48px;
+    height: 62px;
+    object-fit: cover;
+    border-radius: 6px;
+    border: 1px solid var(--ll-border);
+}
+
+.lodge-dossier-subtitle {
+    font-size: 0.85em;
+    opacity: 0.78;
+}
+
+.lodge-dossier-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+}
+
+.lodge-dossier-tab {
+    width: auto !important;
+    min-height: 36px !important;
+    height: auto !important;
+    flex: 0 0 auto !important;
+    white-space: nowrap !important;
+    padding: 6px 14px !important;
+    display: inline-flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 8px !important;
+    font-size: 0.92em !important;
+    line-height: 1.2 !important;
+    border-radius: 6px !important;
+}
+
+.lodge-dossier-tab .lodge-dossier-tab-icon {
+    font-size: 1.15em;
+    line-height: 1;
+    display: inline-block;
+    flex-shrink: 0;
+}
+
+.lodge-dossier-tab.is-active {
+    border-color: rgba(212, 175, 55, 0.75) !important;
+    background: rgba(212, 175, 55, 0.18) !important;
+    color: #f3d675 !important;
+}
+
+.lodge-dossier-panel {
+    display: none;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.lodge-dossier-panel.is-active {
+    display: flex;
+}
+
+.lodge-dossier-ecg-wrap {
+    border: 1px solid var(--ll-border);
+    border-radius: 8px;
+    background: #090c12;
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.lodge-dossier-ecg-hud {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.lodge-dossier-bpm-box {
+    display: flex;
+    align-items: baseline;
+    gap: 4px;
+}
+
+.lodge-dossier-bpm-num {
+    font-size: 1.7em;
+    font-weight: 700;
+    color: #2ecc71;
+    font-variant-numeric: tabular-nums;
+}
+
+.lodge-dossier-mode-badge,
+.lodge-dossier-arousal-badge {
+    padding: 2px 9px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    font-size: 0.84em;
+    font-weight: 600;
+}
+
+#lodge_dossier_ecg_canvas,
+#lodge_dossier_traj_canvas {
+    width: 100%;
+    height: auto;
+    border-radius: 6px;
+}
+
+.lodge-dossier-somatic-cards {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.lodge-dossier-info-card {
+    border: 1px solid var(--ll-border);
+    border-radius: 8px;
+    background: var(--ll-bg-surface);
+    padding: 8px 10px;
+    font-size: 0.88em;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.lodge-dossier-traj-wrap {
+    border: 1px solid var(--ll-border);
+    border-radius: 8px;
+    background: var(--ll-bg-surface);
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.lodge-dossier-traj-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.lodge-dossier-traj-tooltip {
+    font-size: 0.84em;
+    padding: 6px 8px;
+    border-radius: 6px;
+    background: rgba(0, 0, 0, 0.28);
+    min-height: 36px;
+}
+
+.lodge-dossier-form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.lodge-dossier-form-grid label,
+.lodge-dossier-textarea-lbl {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 0.88em;
+}
+
+.lodge-dossier-realms-box {
+    border: 1px solid var(--ll-border);
+    border-radius: 8px;
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 0.86em;
+}
+
+.lodge-dossier-realms-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+}
+
+.lodge-dossier-realm-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.lodge-dossier-wardrobe-top {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 10px;
+    border: 1px solid var(--ll-border);
+    border-radius: 8px;
+    background: var(--ll-bg-surface);
+}
+
+.lodge-dossier-wardrobe-list,
+.lodge-dossier-canon-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.lodge-dossier-wd-card,
+.lodge-dossier-canon-item {
+    border: 1px solid var(--ll-border);
+    border-radius: 8px;
+    padding: 8px 10px;
+    background: var(--ll-bg-surface);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.lodge-dossier-wd-card.is-equipped {
+    border-color: rgba(212, 175, 55, 0.7);
+}
+
+.lodge-dossier-canon-split {
+    display: grid;
+    grid-template-columns: 1fr 1.4fr;
+    gap: 10px;
+}
+
+.lodge-dossier-empty {
+    opacity: 0.65;
+    font-size: 0.9em;
+    padding: 8px;
+}
+
+/* Docked Stage Biometrics HUD */
+#lodge-stage-biometrics-hud {
+    position: fixed;
+    left: 18px;
+    top: 54px;
+    width: min(340px, 28vw);
+    min-width: 240px;
+    max-width: 90vw;
+    height: auto;
+    min-height: 148px;
+    max-height: 420px;
+    box-sizing: border-box;
+    z-index: 250;
+    display: none;
+    flex-direction: column;
+    gap: 6px;
+    padding: 7px 9px;
+    border-radius: 10px;
+    border: 1px solid rgba(212, 175, 55, 0.35);
+    background: rgba(12, 14, 20, 0.84);
+    backdrop-filter: blur(10px);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+    color: #eee;
+    font-size: 12px;
+    pointer-events: auto;
+}
+
+#lodge-stage-biometrics-hud.is-collapsed {
+    min-height: 0 !important;
+    height: auto !important;
+}
+
+#lodge-stage-biometrics-hud.is-collapsed .lodge-stage-hud-body,
+#lodge-stage-biometrics-hud.is-collapsed .lodge-hud-resize-handle {
+    display: none !important;
+}
+
+.lodge-stage-hud-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 6px;
+    cursor: grab;
+    user-select: none;
+    touch-action: none;
+}
+
+.lodge-stage-hud-top:active {
+    cursor: grabbing;
+}
+
+.lodge-stage-hud-cast {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.lodge-stage-hud-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 7px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(255, 255, 255, 0.05);
+    color: #ddd;
+    font-size: 11px;
+    white-space: nowrap;
+    cursor: pointer;
+    flex: 0 0 auto;
+}
+
+.lodge-stage-hud-pill.is-selected {
+    border-color: rgba(212, 175, 55, 0.75);
+    background: rgba(212, 175, 55, 0.16);
+    color: #fff;
+}
+
+.lodge-stage-hud-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    flex: 0 0 auto;
+}
+
+.lodge-stage-hud-controls {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+    align-self: flex-start;
+}
+
+.lodge-stage-hud-btn {
+    padding: 2px 6px;
+    border-radius: 5px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: rgba(255, 255, 255, 0.06);
+    color: #ddd;
+    font-size: 11px;
+    cursor: pointer;
+    line-height: 1.2;
+}
+
+.lodge-stage-hud-btn.is-active {
+    border-color: rgba(212, 175, 55, 0.75);
+    background: rgba(212, 175, 55, 0.2);
+    color: #f3d675;
+}
+
+.lodge-stage-hud-body {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.lodge-stage-hud-mid {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.lodge-stage-hud-stats {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    flex: 0 0 auto;
+}
+
+.lodge-stage-hud-bpm {
+    display: flex;
+    align-items: baseline;
+    gap: 3px;
+    line-height: 1;
+}
+
+.lodge-stage-hud-bpm span {
+    font-size: 20px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.lodge-stage-hud-pills {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.lodge-stage-hud-mode,
+.lodge-stage-hud-arousal {
+    padding: 1px 6px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    font-size: 10px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+#lodge_stage_hud_ecg {
+    flex: 1;
+    min-width: 0;
+    height: 46px;
+    border-radius: 5px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.lodge-stage-hud-ticker {
+    font-size: 11px;
+    opacity: 0.88;
+    white-space: normal;
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-line-clamp: var(--lodge-hud-ticker-lines, 3);
+    -webkit-box-orient: vertical;
+    line-height: 1.35;
+    min-height: calc(1.35em * 3);
+    max-height: calc(1.35em * var(--lodge-hud-ticker-lines, 3));
+    word-break: break-word;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    padding-top: 4px;
+    box-sizing: border-box;
+    cursor: default;
+}
+
+.lodge-hud-resize-handle {
+    position: absolute;
+    width: 16px;
+    height: 16px;
+    right: 3px;
+    bottom: 3px;
+    cursor: nwse-resize;
+    z-index: 25;
+    background: linear-gradient(135deg, transparent 40%, rgba(212, 175, 55, 0.7) 40%, rgba(212, 175, 55, 0.7) 54%, transparent 54%, transparent 68%, rgba(212, 175, 55, 0.9) 68%, rgba(212, 175, 55, 0.9) 82%, transparent 82%, transparent 90%, rgba(212, 175, 55, 1) 90%);
+    border-radius: 0 0 8px 0;
+    pointer-events: auto;
+    user-select: none;
+    touch-action: none;
+}
+
+
+.lodge-lore-endpoints-drawer {
+    background: rgba(10, 12, 18, 0.9);
+    border: 1px solid rgba(212, 175, 55, 0.35);
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin-top: 4px;
+}
+
+.lodge-lore-endpoints-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+    font-size: 0.9em;
+    color: #f0d57a;
+}
+
+.lodge-lore-ep-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.lodge-lore-ep-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 8px;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.lodge-lore-ep-row.is-active {
+    border-color: rgba(212, 175, 55, 0.6);
+    background: rgba(212, 175, 55, 0.08);
+}
+
+.lodge-lore-ep-badge {
+    font-size: 0.72em;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 4px;
+    background: rgba(212, 175, 55, 0.18);
+    color: #f0d57a;
+    flex-shrink: 0;
+}
+
+.lodge-lore-ep-info {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    font-size: 0.85em;
+}
+
+.lodge-lore-ep-info small {
+    opacity: 0.75;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.lodge-lore-ep-actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+}
+
+.lodge-lore-ep-active-tag {
+    font-size: 0.72em;
+    font-weight: 700;
+    color: #7ae5a2;
+    padding: 2px 6px;
+}
+
+.lodge-lore-ep-form {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.lodge-lore-ep-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 8px;
+}
+
+.lodge-lore-ep-grid label span,
+.lodge-lore-ep-form label span {
+    display: block;
+    font-size: 0.8em;
+    opacity: 0.85;
+    margin-bottom: 2px;
+}
+
+
+dialog.lodge-lore-slots-dialog {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    margin: 0;
+    padding: 0;
+    border: none;
+    background: transparent;
+    max-width: 640px;
+    width: 92vw;
+    max-height: 80vh;
+    z-index: 20050;
+    overflow: visible;
+    color: inherit;
+}
+
+dialog.lodge-lore-slots-dialog::backdrop {
+    background: rgba(5, 7, 12, 0.72);
+    backdrop-filter: blur(4px);
+}
+
+.lodge-lore-slots-card {
+    width: 100%;
+    max-height: 80vh;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 16px;
+    border-radius: 10px;
+    background: rgba(18, 21, 30, 0.98);
+    border: 1px solid rgba(212, 175, 55, 0.45);
+    box-shadow: 0 22px 60px rgba(0, 0, 0, 0.78);
+    box-sizing: border-box;
+    overflow: hidden;
+}
+
+.lodge-lore-slots-scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    padding-right: 4px;
+}
+
+
+.lodge-lore-slot-row.is-slot-locked {
+    opacity: 0.45;
+    border-style: dashed;
+}
+
+.lodge-dossier-attire-slots {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.lodge-dossier-slot-state-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 9px;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    font-size: 0.85em;
+}
+
+.lodge-slot-vis-badge {
+    display: inline-block;
+    font-size: 0.78em;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 999px;
+    margin-left: 6px;
+}
+
+.lodge-slot-vis-badge.is-visible {
+    background: rgba(16, 185, 129, 0.16);
+    color: #34d399;
+    border: 1px solid rgba(16, 185, 129, 0.4);
+}
+
+.lodge-slot-vis-badge.is-concealed {
+    background: rgba(148, 163, 184, 0.16);
+    color: var(--nc-text-muted);
+    border: 1px solid rgba(148, 163, 184, 0.35);
+}
+
+.lodge-slot-vis-badge.is-removed {
+    background: rgba(239, 68, 68, 0.16);
+    color: #f87171;
+    border: 1px solid rgba(239, 68, 68, 0.4);
+}
+
+
+.lodge-lore-modal select,
+.lodge-lore-dossier-modal select,
+#lodge-lore-dossier-modal select {
+    color-scheme: dark;
+}
+
+
+.lodge-lore-sensory-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    margin-top: 8px;
+    padding: 7px 10px;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+}
+
+.lodge-lore-sensory-field {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.84em;
+    flex: 1 1 220px;
+}
+
+.lodge-lore-sensory-field span {
+    white-space: nowrap;
+    opacity: 0.88;
+    font-weight: 600;
+}
+
+.lodge-lore-sensory-field select {
+    flex: 1;
+    min-width: 140px;
+}
+
+/* === NexCore Brand Tokens & Header Styles === */
+#lodge_lore_settings {
+    --nc-cyan: var(--nc-accent);
+    --nc-indigo: var(--nc-accent);
+    --nc-violet: var(--nc-accent);
+    --nc-slate: var(--nc-bg-surface);
+}
+
+#lodge_lore_settings .inline-drawer-content {
+    background: transparent;
+}
+
+.nexcore-drawer-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: var(--nc-bg-surface);
+    border-bottom: 1px solid var(--nc-border);
+    padding: 6px 10px;
+    border-radius: 8px 8px 0 0;
+}
+
+.nexcore-topbar-left {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+}
+
+.nexcore-topbar-left b {
+    font-size: 0.88em;
+    letter-spacing: 0.06em;
+    color: var(--nc-text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.nexcore-topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+}
+
+.nexcore-hero-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 12px;
+    margin-bottom: 8px;
+    background: var(--nc-bg-surface);
+    border: 1px solid var(--nc-border);
+    border-radius: 8px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+}
+
+.nexcore-hero-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+
+.nexcore-hero-title {
+    font-size: 0.84em;
+    font-weight: 700;
+    letter-spacing: 0.07em;
+    color: var(--nc-accent);
+}
+
+.nexcore-hero-sub {
+    font-size: 0.76em;
+    color: var(--nc-text-muted);
+    margin-top: 2px;
+}
+
+.nexcore-db-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 0.7em;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    background: var(--nc-accent-soft);
+    border: 1px solid color-mix(in srgb, var(--nc-accent) 40%, transparent);
+    color: var(--nc-accent);
+    white-space: nowrap;
+}
+
+.nexcore-db-pill.offline {
+    background: rgba(239, 68, 68, 0.14);
+    border-color: rgba(239, 68, 68, 0.4);
+    color: #f87171;
+}
+
+.nexcore-version-pill {
+    padding: 2px 6px;
+    border-radius: 999px;
+    font-size: 0.68em;
+    font-weight: 600;
+    background: var(--nc-bg-elevated);
+    border: 1px solid var(--nc-border);
+    color: var(--nc-text-muted);
+}
+
+.nexcore-lucide-icon {
+    width: 16px;
+    height: 16px;
+    color: var(--nc-cyan);
+    flex-shrink: 0;
+    vertical-align: -3px;
+}
+
+.lodge-lore-cmd-grid button .nexcore-lucide-icon {
+    color: var(--nc-indigo);
+    margin-right: 4px;
+}
+
+.lodge-lore-cmd-grid button:hover .nexcore-lucide-icon {
+    color: var(--nc-cyan);
+}
+
+/* === Dossier Active Character State Bar & RP Roster Link === */
+.lodge-dossier-state-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 8px;
+    padding: 8px 10px;
+    margin: 6px 0;
+    background: rgba(19, 23, 34, 0.72);
+    border: 1px solid rgba(56, 189, 248, 0.24);
+    border-radius: 6px;
+}
+
+.lodge-dossier-state-field {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    flex: 1 1 135px;
+    min-width: 120px;
+    font-size: 0.76em;
+    color: var(--nc-text-muted);
+}
+
+.lodge-dossier-state-field .text_pole {
+    width: 100%;
+    box-sizing: border-box;
+    font-size: 1.05em;
+}
+
+.lodge-dossier-state-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+}
+
+.lodge-roster-char-link {
+    cursor: pointer;
+    transition: color 0.15s ease;
+}
+
+.lodge-roster-char-link:hover {
+    color: #38bdf8;
+    text-decoration: underline;
+}
+
+/* === Canonical NexCore Action Button System === */
+.nexcore-action-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: nowrap;
+    white-space: nowrap;
+}
+
+.nexcore-action-btn,
+.menu_button.nexcore-action-btn {
+    display: inline-flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 5px !important;
+    height: 28px !important;
+    min-height: 28px !important;
+    width: auto !important;
+    min-width: 0 !important;
+    padding: 0 10px !important;
+    margin: 0 !important;
+    white-space: nowrap !important;
+    line-height: 1 !important;
+    font-size: 12px !important;
+    font-weight: 500 !important;
+    border-radius: 6px !important;
+    border: 1px solid rgba(255, 255, 255, 0.14) !important;
+    background: rgba(30, 41, 59, 0.72) !important;
+    color: #e2e8f0 !important;
+    transition: all 0.15s ease !important;
+    cursor: pointer;
+    box-sizing: border-box !important;
+}
+
+.nexcore-action-btn svg,
+.nexcore-action-btn i {
+    width: 13px !important;
+    height: 13px !important;
+    flex-shrink: 0 !important;
+    display: inline-block !important;
+    font-size: 12px !important;
+    line-height: 1 !important;
+}
+
+.nexcore-action-btn:hover:not(:disabled),
+.menu_button.nexcore-action-btn:hover:not(:disabled) {
+    background: rgba(56, 189, 248, 0.16) !important;
+    border-color: rgba(56, 189, 248, 0.45) !important;
+    color: #f8fafc !important;
+}
+
+.nexcore-action-btn--primary,
+.menu_button.nexcore-action-btn--primary,
+.nexcore-action-btn--gold,
+.menu_button.nexcore-action-btn--gold {
+    background: var(--nc-accent-soft) !important;
+    border-color: color-mix(in srgb, var(--nc-accent) 48%, transparent) !important;
+    color: var(--nc-text) !important;
+}
+
+.nexcore-action-btn--primary:hover:not(:disabled),
+.menu_button.nexcore-action-btn--primary:hover:not(:disabled),
+.nexcore-action-btn--gold:hover:not(:disabled),
+.menu_button.nexcore-action-btn--gold:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--nc-accent) 28%, transparent) !important;
+    border-color: var(--nc-accent) !important;
+    color: var(--nc-text) !important;
+}
+
+.nexcore-action-btn--secondary,
+.menu_button.nexcore-action-btn--secondary {
+    background: var(--nc-bg-elevated) !important;
+    border-color: var(--nc-border) !important;
+    color: var(--nc-text) !important;
+}
+
+.nexcore-action-btn--success,
+.menu_button.nexcore-action-btn--success {
+    background: color-mix(in srgb, var(--nc-success) 16%, transparent) !important;
+    border-color: color-mix(in srgb, var(--nc-success) 45%, transparent) !important;
+    color: var(--nc-text) !important;
+}
+
+.nexcore-action-btn--warning,
+.menu_button.nexcore-action-btn--warning {
+    background: color-mix(in srgb, var(--nc-warning) 16%, transparent) !important;
+    border-color: color-mix(in srgb, var(--nc-warning) 45%, transparent) !important;
+    color: var(--nc-text) !important;
+}
+
+.nexcore-action-btn--danger,
+.menu_button.nexcore-action-btn--danger {
+    background: color-mix(in srgb, var(--nc-danger) 14%, transparent) !important;
+    border-color: color-mix(in srgb, var(--nc-danger) 42%, transparent) !important;
+    color: color-mix(in srgb, var(--nc-danger) 70%, var(--nc-text)) !important;
+}
+
+.nexcore-action-btn--danger:hover:not(:disabled),
+.menu_button.nexcore-action-btn--danger:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--nc-danger) 28%, transparent) !important;
+    border-color: var(--nc-danger) !important;
+    color: var(--nc-text) !important;
+}
+
+.nexcore-action-btn--active,
+.menu_button.nexcore-action-btn--active {
+    background: color-mix(in srgb, var(--nc-success) 18%, transparent) !important;
+    border-color: color-mix(in srgb, var(--nc-success) 48%, transparent) !important;
+    color: var(--nc-text) !important;
+    cursor: default;
+}
+
+.lodge-lore-st-action-cell {
+    white-space: nowrap !important;
+    width: 1% !important;
+    display: table-cell !important;
+    vertical-align: middle !important;
+}
+
+/* === NexCore DB Query Status Pill === */
+.nexcore-db-query-pill {
+    display: inline-block;
+    margin-top: 6px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: rgba(19, 23, 34, 0.85);
+    border: 1px solid rgba(56, 189, 248, 0.32);
+    color: #bae6fd;
+    font-size: 11.5px;
+    line-height: 1.3;
+    max-width: 100%;
+}
+
+.nexcore-db-query-pill.is-loading {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    border-color: rgba(129, 140, 248, 0.45);
+    color: #c7d2fe;
+}
+
+.nexcore-db-query-pill > summary {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    cursor: pointer;
+    list-style: none;
+    user-select: none;
+}
+
+.nexcore-db-query-pill > summary::-webkit-details-marker {
+    display: none;
+}
+
+.nexcore-db-query-detail {
+    margin: 6px 0 2px 0;
+    padding: 8px;
+    border-radius: 6px;
+    background: var(--nc-bg-modal);
+    border: 1px solid rgba(148, 163, 184, 0.2);
+    color: var(--nc-text);
+    font-size: 11px;
+    max-height: 220px;
+    overflow: auto;
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+/* === NexCore Native Rewind Modal === */
+.nexcore-rewind-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 10090;
+    background: rgba(6, 9, 16, 0.74);
+    backdrop-filter: blur(4px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    box-sizing: border-box;
+}
+
+.nexcore-rewind-modal {
+    width: 100%;
+    max-width: 560px;
+    max-height: 85vh;
+    overflow-y: auto;
+    background: var(--nc-bg-modal);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    border-radius: 10px;
+    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.65);
+    color: var(--nc-text);
+    display: flex;
+    flex-direction: column;
+}
+
+.nexcore-rewind-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px 16px;
+    border-bottom: 1px solid rgba(56, 189, 248, 0.2);
+    background: linear-gradient(90deg, rgba(19, 23, 34, 0.98), rgba(30, 41, 59, 0.85));
+}
+
+.nexcore-rewind-title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.nexcore-rewind-title-wrap h3 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+    color: #f1f5f9;
+}
+
+.nexcore-rewind-close {
+    background: transparent;
+    border: none;
+    color: var(--nc-text-muted);
+    font-size: 20px;
+    line-height: 1;
+    cursor: pointer;
+    padding: 2px 6px;
+    border-radius: 4px;
+}
+
+.nexcore-rewind-close:hover {
+    color: var(--nc-text);
+    background: rgba(148, 163, 184, 0.16);
+}
+
+.nexcore-rewind-body {
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.nexcore-rewind-meta {
+    font-size: 12.5px;
+    color: var(--nc-text-muted);
+}
+
+.nexcore-rewind-meta b {
+    color: #38bdf8;
+}
+
+.nexcore-rewind-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.nexcore-rewind-field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    font-size: 12px;
+    color: var(--nc-text);
+}
+
+.nexcore-rewind-field select,
+.nexcore-rewind-field input {
+    color-scheme: dark;
+    width: 100%;
+    box-sizing: border-box;
+    background: var(--nc-bg-input);
+    border: 1px solid rgba(129, 140, 248, 0.3);
+    color: #f1f5f9;
+}
+
+.nexcore-rewind-warning {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 10px 12px;
+    border-radius: 6px;
+    background: rgba(245, 158, 11, 0.1);
+    border: 1px solid rgba(245, 158, 11, 0.35);
+    color: #fde68a;
+    font-size: 12px;
+    line-height: 1.45;
+}
+
+.nexcore-rewind-footer {
+    display: flex;
+    justify-content: flex-end;
+    padding: 12px 16px;
+    border-top: 1px solid rgba(148, 163, 184, 0.16);
+    background: var(--nc-bg-input);
+}
+
+/* === NexCore Sprint 7.3: Environment Bar & Spatial Edges === */
+.nexcore-env-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 8px 4px 4px 4px;
+    align-items: flex-end;
+}
+
+.nexcore-edges-section {
+    margin-top: 10px;
+    padding-top: 8px;
+    border-top: 1px solid rgba(148, 163, 184, 0.2);
+}
+
+.nexcore-edges-title {
+    font-size: 12px;
+    font-weight: 600;
+    color: #38bdf8;
+    margin-bottom: 6px;
+}
+
+.nexcore-edges-form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+    margin-bottom: 6px;
+}
+
+.nexcore-edges-form select,
+.nexcore-env-grid input {
+    color-scheme: dark;
+}
+
+.nexcore-edges-form select {
+    max-width: 180px;
+}
+
+.nexcore-edges-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.nexcore-edge-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 8px;
+    border-radius: 6px;
+    background: rgba(19, 23, 34, 0.85);
+    border: 1px solid rgba(129, 140, 248, 0.3);
+    font-size: 11.5px;
+    color: var(--nc-text);
+}
+
+/* === NexCore General Config Tabs === */
+.nexcore-cfg-tabs {
+    display: flex;
+    gap: 6px;
+    padding: 8px 16px 0 16px;
+    border-bottom: 1px solid rgba(56, 189, 248, 0.2);
+}
+
+.nexcore-cfg-tab {
+    border-radius: 6px 6px 0 0 !important;
+    border-bottom: none !important;
+    opacity: 0.72;
+}
+
+.nexcore-cfg-tab.is-active {
+    opacity: 1;
+    border-color: rgba(56, 189, 248, 0.5) !important;
+    color: #38bdf8 !important;
+}
+
+.nexcore-cfg-pane {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+/* === NexCore Sprint 8.3: Per-Field Locks, Review Gate & Alignment Polish === */
+.nexcore-lock-label {
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 5px;
+    width: 100%;
+}
+
+.nexcore-lock-btn {
+    background: transparent;
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    border-radius: 4px;
+    color: var(--nc-text-muted);
+    padding: 1px 4px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+}
+
+.nexcore-lock-btn:hover {
+    color: #38bdf8;
+    border-color: rgba(56, 189, 248, 0.5);
+}
+
+.nexcore-lock-btn.is-locked {
+    color: #fbbf24;
+    border-color: rgba(251, 191, 36, 0.55);
+    background: rgba(251, 191, 36, 0.12);
+}
+
+.nexcore-field-locked {
+    border-color: rgba(251, 191, 36, 0.5) !important;
+    box-shadow: inset 0 0 0 1px rgba(251, 191, 36, 0.22);
+    border-radius: 6px;
+}
+
+.nexcore-delta-review-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 7px 12px;
+    margin-bottom: 6px;
+    background: var(--nc-bg-modal);
+    border: 1px solid rgba(56, 189, 248, 0.4);
+    border-radius: 8px;
+    color: var(--nc-text);
+    font-size: 12.5px;
+    z-index: 260;
+}
+
+#nexcore_general_config_modal {
+    width: min(620px, 94vw) !important;
+    max-width: 94vw !important;
+}
+
+.nexcore-cfg-tabs {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 6px;
+    padding: 8px 16px 0 16px;
+    border-bottom: 1px solid rgba(56, 189, 248, 0.2);
+}
+
+.nexcore-cfg-tab {
+    flex: 1 1 0 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    white-space: nowrap !important;
+    height: 32px !important;
+    min-height: 32px !important;
+    padding: 0 12px !important;
+}
+
+.lodge-lore-cmd-grid button {
+    min-height: 36px;
+    height: 100%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    line-height: 1.15;
+}
+
+/* === NexCore Token Budget Progress Bar === */
+.nexcore-token-bar {
+    display: flex;
+    width: 100%;
+    height: 12px;
+    border-radius: 999px;
+    overflow: hidden;
+    background: var(--nc-bg-elevated);
+    border: 1px solid rgba(56, 189, 248, 0.25);
+}
+
+/* Sprint 9.6: Centered Top-Layer Native Modal (New Story Arc, etc.) */
+.nexcore-native-modal-overlay {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(7, 10, 18, 0.78);
+    backdrop-filter: blur(4px);
+    z-index: 2147483647;
+    padding: 16px;
+}
+
+.nexcore-native-modal {
+    width: min(440px, 92vw);
+    background: var(--nc-bg-modal);
+    border: 1px solid var(--nc-border);
+    border-radius: 10px;
+    padding: 18px 20px;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+    color: var(--nc-text);
+    box-sizing: border-box;
+}
+
+.nexcore-native-modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+
+.nexcore-native-modal-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--nc-text);
+}
+
+/* Sprint 10.1: Hierarchical Knowledge Base Tree & Spatial Inspector */
+.nc-kb-tree-caret { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; margin-right: 4px; padding: 0; border: 1px solid var(--nc-border); border-radius: 4px; background: var(--nc-bg-elevated, rgba(255,255,255,0.04)); color: var(--nc-text-muted); font-size: 11px; cursor: pointer; flex: 0 0 auto; }
+.nc-kb-tree-caret:hover { color: var(--nc-text); border-color: var(--nc-accent); }
+.nc-kb-parent-pill { display: inline-block; padding: 1px 6px; margin-right: 5px; border-radius: 999px; font-size: 10px; background: rgba(148,163,184,0.12); border: 1px solid var(--nc-border); color: var(--nc-text-muted); vertical-align: middle; }
+.nc-ed-spatial-box { border: 1px solid var(--nc-border); border-radius: 8px; padding: 10px 12px; background: var(--nc-bg-surface, rgba(255,255,255,0.02)); display: flex; flex-direction: column; gap: 8px; }
+.nc-ed-spatial-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 11.5px; font-weight: 700; color: var(--nc-text); letter-spacing: 0.02em; }
+.nc-ed-spatial-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; align-items: end; }
+.nc-ed-spatial-xyz { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+
+/* Sprint 10.1e: Scrollable RP Roster World tab */
+#nc_roster_pane_world { overflow-y: auto; max-height: calc(82vh - 175px); padding-right: 6px; }
+
+/* Sprint 10.1h: Domain Entry Type Badges */
+.lodge-lore-type-badge[data-type="location"] { background: rgba(20, 184, 166, 0.24); color: #5eead4; }
+.lodge-lore-type-badge[data-type="character_lore"] { background: rgba(129, 140, 248, 0.24); color: #a5b4fc; }
+.lodge-lore-type-badge[data-type="wardrobe"] { background: rgba(244, 114, 182, 0.22); color: #f9a8d4; }
+.nc-ed-spatial-box.nc-spatial-highlight { border-color: var(--nc-accent) !important; box-shadow: 0 0 0 1px var(--nc-accent); }
+
+/* Sprint 10.2: Interactive 2D Architectural Floorplan & Spatial Canvas */
+.nc-spatial-modal { width: min(1240px, 95vw) !important; max-width: 95vw !important; height: min(88vh, 860px); display: flex; flex-direction: column; gap: 8px; }
+.nc-spatial-topbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 8px; border: 1px solid var(--nc-border); border-radius: 8px; background: var(--nc-bg-surface, rgba(255,255,255,0.03)); }
+.nc-spatial-breadcrumbs { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; font-size: 12px; }
+.nc-spatial-bc-btn { background: transparent; border: 1px solid var(--nc-border); border-radius: 5px; padding: 2px 7px; color: var(--nc-text); cursor: pointer; font-size: 11.5px; }
+.nc-spatial-bc-btn:hover { border-color: var(--nc-accent); color: var(--nc-accent); }
+.nc-spatial-floors { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+.nc-spatial-floor-btn { padding: 2px 8px; border-radius: 999px; border: 1px solid var(--nc-border); background: transparent; color: var(--nc-text-muted); cursor: pointer; font-size: 11px; }
+.nc-spatial-floor-btn.active { background: var(--nc-accent-soft); border-color: var(--nc-accent); color: var(--nc-text); font-weight: 700; }
+.nc-spatial-body { display: grid; grid-template-columns: 1fr 270px; gap: 10px; flex: 1 1 auto; min-height: 0; }
+@media (max-width: 860px) { .nc-spatial-body { grid-template-columns: 1fr; } }
+.nc-spatial-viewport { position: relative; overflow: hidden; border: 1px solid var(--nc-border); border-radius: 8px; background-color: var(--nc-bg-modal, #0b0d12); background-image: linear-gradient(to right, rgba(148,163,184,0.09) 1px, transparent 1px), linear-gradient(to bottom, rgba(148,163,184,0.09) 1px, transparent 1px); background-size: 40px 40px; cursor: grab; user-select: none; min-height: 380px; }
+.nc-spatial-viewport:active { cursor: grabbing; }
+.nc-spatial-stage { position: absolute; left: 0; top: 0; transform-origin: 0 0; width: 0; height: 0; }
+.nc-spatial-edge-svg { position: absolute; left: -2500px; top: -2500px; width: 5000px; height: 5000px; pointer-events: none; overflow: visible; }
+.nc-spatial-node { position: absolute; transform: translate(-50%, -50%); min-width: 148px; max-width: 220px; padding: 8px 10px; border-radius: 8px; border: 1.5px solid var(--nc-border); background: var(--nc-bg-elevated, rgba(20,24,33,0.92)); color: var(--nc-text); cursor: move; box-shadow: 0 4px 14px rgba(0,0,0,0.35); transition: border-color 0.12s, box-shadow 0.12s; }
+.nc-spatial-node:hover, .nc-spatial-node.selected { border-color: var(--nc-accent); box-shadow: 0 0 0 2px var(--nc-accent-soft); z-index: 4; }
+.nc-spatial-node[data-scale="realm"] { border-style: double; border-width: 3px; }
+.nc-spatial-node[data-scale="building"] { border-color: #38bdf8; }
+.nc-spatial-node[data-scale="wing"] { border-color: #a855f7; }
+.nc-spatial-node[data-scale="room"] { border-color: #2dd4bf; }
+.nc-spatial-node-title { font-size: 12px; font-weight: 700; line-height: 1.25; margin-bottom: 3px; word-break: break-word; }
+.nc-spatial-node-meta { font-size: 10px; color: var(--nc-text-muted); display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.nc-spatial-node-occ { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 5px; }
+.nc-spatial-occ-pill { font-size: 10px; padding: 1px 6px; border-radius: 999px; background: var(--nc-accent-soft); border: 1px solid var(--nc-accent); color: var(--nc-text); }
+.nc-spatial-crosshair { position: absolute; width: 16px; height: 16px; transform: translate(-50%, -50%); border: 2px dashed var(--nc-accent); border-radius: 50%; pointer-events: none; }
+.nc-spatial-inspector { border: 1px solid var(--nc-border); border-radius: 8px; padding: 10px; background: var(--nc-bg-surface, rgba(255,255,255,0.02)); display: flex; flex-direction: column; gap: 8px; overflow-y: auto; font-size: 12px; }
+.nc-spatial-backdrop { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 100%; height: 100%; object-fit: contain; pointer-events: none; z-index: 0; }
+.nc-spatial-stage { z-index: 1; }
+
+/* Sprint 10.2c1: Spatial Thumbnails & Lightbox */
+.nc-sp-thumb-wrap { border: 1px solid var(--nc-border); border-radius: 6px; overflow: hidden; background: rgba(0,0,0,0.25); }
+.nc-sp-thumb { width: 100%; max-height: 140px; object-fit: cover; display: block; cursor: zoom-in; }
+.nc-sp-img-badge { font-size: 10px; opacity: 0.9; }
+
+/* Sprint 10.2d: Spatial Gallery Picker */
+.nc-sp-gallery-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; padding: 4px 0 12px 0; }
+.nc-sp-gallery-card { border: 1px solid var(--nc-border); border-radius: 8px; overflow: hidden; background: var(--nc-bg-surface, rgba(255,255,255,0.03)); cursor: pointer; display: flex; flex-direction: column; flex-shrink: 0; height: auto; transition: border-color 0.12s, transform 0.12s; }
+.nc-sp-gallery-card:hover { border-color: var(--nc-accent); transform: translateY(-1px); }
+.nc-sp-gallery-thumb { width: 100%; height: 112px; aspect-ratio: 16 / 10; object-fit: cover; display: block; flex-shrink: 0; border-radius: 6px 6px 0 0; background: rgba(0,0,0,0.3); }
+.nc-sp-gallery-name { padding: 6px 8px; font-size: 11.5px; font-weight: 500; line-height: 1.3; flex-shrink: 0; color: var(--nc-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Sprint 10.2f: Floating Resizable & Draggable Map-Only Widget */
+.nc-spatial-mini-widget {
+    position: fixed;
+    z-index: 9500;
+    display: flex;
+    flex-direction: column;
+    resize: both;
+    overflow: hidden;
+    min-width: 280px;
+    min-height: 200px;
+    border-radius: 10px;
+    border: 1px solid var(--nc-border-strong, rgba(148, 163, 184, 0.35));
+    background: var(--nc-bg-modal, #0b0d12);
+    box-shadow: 0 12px 36px rgba(0, 0, 0, 0.65);
+    color: var(--nc-text, #e2e8f0);
+}
+.nc-spatial-mini-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 5px;
+    padding: 6px 8px;
+    border-bottom: 1px solid var(--nc-border, rgba(148, 163, 184, 0.2));
+    background: var(--nc-bg-surface, rgba(255, 255, 255, 0.04));
+    cursor: move;
+    user-select: none;
+    flex-shrink: 0;
+}
+.nc-spatial-mini-head select {
+    height: 24px;
+    font-size: 11px;
+    padding: 0 6px;
+    min-width: 72px;
+    max-width: 170px;
+    flex: 1 1 80px;
+}
+.nc-spatial-mini-head .nexcore-action-btn {
+    height: 24px;
+    min-height: 24px;
+    padding: 0 7px;
+    font-size: 11px;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+.nc-spatial-mini-close {
+    width: 24px;
+    height: 24px;
+    min-height: 24px;
+    padding: 0 !important;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    line-height: 1;
+}
+.nc-spatial-mini-subbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 3px 8px;
+    font-size: 10.5px;
+    color: var(--nc-text-muted, #94a3b8);
+    border-bottom: 1px solid var(--nc-border, rgba(148, 163, 184, 0.14));
+    background: rgba(0, 0, 0, 0.25);
+    flex-shrink: 0;
+    overflow: hidden;
+}
+.nc-spatial-mini-widget .nc-spatial-viewport {
+    flex: 1 1 auto;
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    min-height: 0;
+    position: relative;
+    overflow: hidden;
+    border: none;
+    border-radius: 0;
+}
+/* Sprint 10.2h: Auto-Follow Toggle & Active Scene Node Highlight */
+.nc-spatial-autofollow-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 24px;
+    padding: 0 7px;
+    border-radius: 6px;
+    border: 1px solid var(--nc-border, rgba(148, 163, 184, 0.25));
+    background: rgba(255, 255, 255, 0.04);
+    font-size: 11px;
+    color: var(--nc-text, #e2e8f0);
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+    user-select: none;
+}
+.nc-spatial-autofollow-pill input {
+    margin: 0;
+    cursor: pointer;
+}
+.nc-spatial-autofollow-pill:has(input:checked) {
+    border-color: var(--nc-accent, #38bdf8);
+    background: var(--nc-accent-soft, rgba(56, 189, 248, 0.16));
+}
+@keyframes ncScenePulse {
+    0%, 100% { box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.55), 0 4px 16px rgba(56, 189, 248, 0.25); }
+    50% { box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.85), 0 6px 22px rgba(56, 189, 248, 0.45); }
+}
+.nc-spatial-node--active-scene,
+#nc_sp_active_scene_node {
+    border-color: #38bdf8 !important;
+    animation: ncScenePulse 2.2s ease-in-out infinite;
+    z-index: 5;
+}
+.nc-spatial-scene-badge {
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: #38bdf8;
+    color: #0b0d12;
+    margin-left: 4px;
+    vertical-align: middle;
+}
+
+
+/* ==================== PHASE 8: SCENE CONTROL BAR & CONTINUITY NUDGE ==================== */
+#nc_phase8_scene_bar {
+    position: fixed;
+    z-index: 9500;
+    min-width: 260px;
+    min-height: 40px;
+    max-width: 92vw;
+    max-height: 75vh;
+    resize: both;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    background: color-mix(in srgb, var(--nc-bg-modal, #121212) 92%, transparent);
+    backdrop-filter: blur(10px);
+    color: var(--nc-text, #eee);
+    border: 1px solid var(--nc-border-strong, rgba(255, 255, 255, 0.18));
+    border-radius: 10px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+    font-size: 12.5px;
+}
+#nc_phase8_scene_bar.is-collapsed {
+    height: auto !important;
+    min-height: 0 !important;
+    resize: none;
+}
+#nc_phase8_scene_bar.is-collapsed .nc-p8-body {
+    display: none !important;
+}
+.nc-p8-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 10px;
+    background: rgba(255, 255, 255, 0.04);
+    border-bottom: 1px solid var(--nc-border, rgba(255, 255, 255, 0.1));
+    cursor: grab;
+    user-select: none;
+}
+.nc-p8-header:active { cursor: grabbing; }
+.nc-p8-hdr-btns {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+}
+.nc-p8-hdr-btns button {
+    width: auto;
+    min-width: 22px;
+    padding: 2px 6px;
+    font-size: 11.5px;
+    line-height: 1.2;
+}
+.nc-p8-body {
+    padding: 8px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    overflow-y: auto;
+}
+.nc-p8-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+.nc-p8-row .menu_button {
+    width: auto;
+    white-space: nowrap;
+    flex-shrink: 0;
+    padding: 4px 10px;
+    font-size: 12px;
+}
+#nc_p8_continuity_banner {
+    margin: 0 0 6px 0;
+    padding: 8px 12px;
+    border-radius: 8px;
+    border: 1px solid rgba(245, 158, 11, 0.45);
+    background: rgba(245, 158, 11, 0.12);
+    color: #fde68a;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 12.5px;
+}
