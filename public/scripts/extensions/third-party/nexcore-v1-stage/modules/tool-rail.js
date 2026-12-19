@@ -49,7 +49,7 @@ export function createToolRail(container, { onToggleWorkspace } = {}) {
     const rail = document.createElement('aside');
     rail.id = 'nc_v1_tool_rail';
     rail.className = `nc-v1-tool-rail${isPinned ? ' is-pinned' : ''}`;
-    rail.setAttribute('aria-label', 'NexCore Stage Tool Rail');
+    rail.setAttribute('aria-label', 'NexCore Workspace Tool Rail');
 
     const hotspot = document.createElement('div');
     hotspot.className = 'nc-v1-rail-hotspot';
@@ -105,7 +105,7 @@ export function createToolRail(container, { onToggleWorkspace } = {}) {
     const exitBtn = document.createElement('button');
     exitBtn.type = 'button';
     exitBtn.className = 'nc-v1-rail-btn nc-v1-rail-btn--exit';
-    exitBtn.innerHTML = `<i class="fa-solid fa-up-right-from-square"></i><span class="nc-v1-rail-label">Exit Stage Shell</span>`;
+    exitBtn.innerHTML = `<i class="fa-solid fa-up-right-from-square"></i><span class="nc-v1-rail-label">Exit Workspace</span>`;
     exitBtn.addEventListener('click', () => {
         if (typeof onToggleWorkspace === 'function') onToggleWorkspace(false);
     });

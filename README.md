@@ -1,60 +1,63 @@
-# **NexCore**
+# NexCore v2.0 — Persistent World Engine for SillyTavern
 
-# **Narrative Management & Analytics Portal for SillyTavern**
+**NexCore** transforms SillyTavern into a persistent, multi-realm RPG simulation backed by **MariaDB 10.11** (for large multi-user/multi-instance campaigns) or **Zero-Config SQLite** (built into Node.js 22+ for instant single-PC setups).
 
-**NexCore** is a local-first database, world-state engine, and narrative intelligence portal built on top of SillyTavern. It replaces flat-file limitations with structured multi-realm memory, live somatic telemetry, spatial 2D floorplans, wardrobe/sprite management, and (in V3) dashboard-style story intelligence.
+## Key Features
 
-# **Core Features**
+- **3-Tier Scoped RAG & Realm Isolation:** Hard realm firewalling keeps separate worlds and OOC meta-realms (`Director_Booth`) cleanly isolated while pulling Tier 1 live state, Tier 2 scoped lore, and Tier 3 `FULLTEXT` episodic recall in under 100ms.
+- **Boutique v2 & 7-Slot Wardrobe Physics:** Tracks `outerwear`, `top`, `bottom`, `dress`, `footwear`, `accessories`, and `intimates` with mutual exclusion masks, deterministic concealment (`closed` vs. `unzipped` / `removed`), sensory quick-tags, and post-turn attire delta extraction.
+- **Docked Stage Biometrics HUD & Character Dossier:** Live P-QRS-T ECG waveform, group-chat speaker auto-follow, bidirectional `.png` card sync, and unified per-character state editing (`Estate`, `Location`, `Equipped Outfit`, `Assignment`, `Status`, `Sprites`, and `Agendas`).
+- **Sprite Studio v2:** Multi-Endpoint Adapter System (`GCP Vertex AI`, `Google AI Studio`, `PixelLab`, `Custom REST`), likeness-lock visual reference priority, 28-emotion sets, and neural background removal.
+- **Chronometry, Spatial Adjacency & Fog of War:** In-world clock & weather (`realm_environment`), room-to-room sight-lines & acoustic bleed (`location_edges`), and `witnessed_by_json` memory filtering.
+- **Sentience Agendas, Room Props & Zone Triggers:** Persistent `world_objects`, automated `world_triggers`, and staggered off-stage `character_agendas` simulation ticks.
+- **Model-Agnostic Worker Adapter & Safeguards:** Unified `callWorkerLLM` supporting Google Gemini, OpenAI-compatible/local endpoints, and Vertex AI; per-field padlock locks (`locked_fields_json`), optional Delta Review Gate, Timeline Rewind (`POST /timeline/rewind`), Prompt Token Budget Inspector, and 1-click SillyTavern World Info Lorebook export.
 
-* **Dual Database Backend (`sqlite` or `mariadb`)**  
-  * Run zero-server **local SQLite** (`nexcore.sqlite`) out of the box, or connect to **MariaDB** for multi-window / multi-user production setups.  
-* **3-Tier Scoped Memory & Auto-Distill**  
-  * Automatically injects live scene state (Realm, Location, Equipped Outfits, Active Agency), scoped canon lore (`World Ledger`), and episodic recall from older turns—with optional background Auto-Distill.  
-* **Character Dossier & Bidirectional `.png` Sync**  
-  * Unified Dossier modal with live **Somatic Telemetry** (animated P-QRS-T ECG oscilloscope \+ arousal trajectory), full **Profile & Card Editor**, **Wardrobe & Location**, **Canon Beats**, and live **Stats** (plus one-click `PNG Linked` and `ST Card` deep links).  
-* **2D / Z-Floor Spatial Map & Room Props**  
-  * Interactive floorplans with drag-and-drop `(X, Y)` room positioning, floor `Z` levels, sight-line/acoustic edges, persistent room props, zone tripwires, aerial backdrops, and a pop-out floating map widget with Auto-Follow.  
-* **Boutique Wardrobe & Sprite Studio v2**  
-  * 8-slot outfit builder (including dedicated `Intimates` and `Accessories` slots), CSV/JSON retail auto-mapping, starter wardrobes, and multi-set 28-emotion sprite generation packs.  
-* **Stage Workspace & Slash Command Palette**  
-  * Clean full-stage layout with docked Biometrics HUD, drag-and-drop Group Queue, and a split-inspector `/` Slash Command Palette with inline argument/enum autocomplete.  
-* **In-App AI Concierge (`Holly`)**  
-  * Guided walkthroughs, live DB diagnostics, and cross-realm World Ledger (WL) lookups directly inside SillyTavern.
+---
 
-# **Quick Installation**
+## Quick Installation (One-Click Installer)
 
-* **Prerequisites**  
-  * **Node.js v22+** (required for built-in `node:sqlite`)  
-  * **SillyTavern server plugins enabled**: set `enableServerPlugins: true` in SillyTavern's `config.yaml`  
-* **Step 1: Install the NexCore plugin & extension into your SillyTavern instance**  
-  * Server plugin: `plugins/nexcore/`  
-  * Client extension: `public/scripts/extensions/third-party/nexcore/`  
-  * Run `npm install` inside `plugins/nexcore/` if dependencies are not already bundled.  
-* **Step 2: Database Configuration (Optional)**  
-* NexCore defaults to local SQLite (`nexcore.sqlite`) out of the box with zero configuration required.  
-  * Only if using **MariaDB**, copy/create `plugins/nexcore/.env` (referencing `plugins/nexcore/.env.example`) and set `NEXCORE_DB_DRIVER=mariadb` along with your DB credentials.  
-* **Step 3: Restart SillyTavern and verify installation**  
-  * Restart the application and open **Extensions \-\> NexCore** to verify your status badge (`SQLITE LIVE` or `MARIADB LIVE`).  
-* **Step 4: Launch Concierge (Optional)**  
-  * Open **Concierge (Holly)** to install the guided assistant card and run initial diagnostics.
+**Requirements:** SillyTavern `1.19.1+` and **Node.js `v22.16+`** (for built-in `node:sqlite`).
 
-# **Documentation Directory**
+1. **Download or clone** this release folder.
+2. **Run the one-click installer** for your OS:
+   - **Windows:** Double-click `NexCore_Installer.bat`
+   - **Linux / macOS:** Run `bash NexCore_Installer.sh`
+   *(The installer copies `plugins/nexcore/` and `public/scripts/extensions/third-party/nexcore/`, runs `npm install`, enables `enableServerPlugins: true` in `config.yaml`, and leaves SQLite zero-config by default.)*
+3. **Restart SillyTavern** and open **Extensions -> NexCore**. Confirm the status badge reads **`SQLITE LIVE`**.
+   - On first boot, NexCore automatically creates `plugins/nexcore/data/nexcore.sqlite` and initializes the full schema—no manual database setup required.
+   - See `docs/NEXCORE_USER_GUIDE.md` for full feature usage.
 
-| Document | Path | Scope & Purpose |
-| :---- | :---- | :---- |
-| **User Guide** | `docs/NEXCORE_USER_GUIDE.md` | Everyday creative workflows and feature operational guides. |
-| **Roadmap & V3 Spec** | `docs/NEXCORE_ROADMAP.md` | Planned V3 feature tracks, Admin Console / Story Beat Analyzer spec, and pre-production checklists. |
-| **Source License** | `LICENSE` | Verbatim official GNU AGPL-3.0 text for extension source code (Licensee scanner compatible). |
-| **Commercial Content Scope** | `COMMERCIAL_SCOPE.md` | Licensing boundaries for commercial content packs, lorebooks, boutique catalogs, and brand assets. |
-| **Third-Party Notices** | `THIRD_PARTY_NOTICES.md` | Lucide inline SVGs ISC license and audited package.json dependency notices. |
-| **Privacy & Security** | `PRIVACY.md` / `SECURITY.md` | Local-first architecture guarantees, data-flow boundaries, and vulnerability disclosure policies. |
+<details>
+<summary><strong>Manual Installation (Advanced)</strong></summary>
 
-# **License Summary**
+1. Copy `plugins/nexcore/` into `<SillyTavern>/plugins/nexcore/`.
+2. Run `npm install` inside `<SillyTavern>/plugins/nexcore/`.
+3. Enable server plugins in `<SillyTavern>/config.yaml`:
+   ```yaml
+   enableServerPlugins: true
+   ```
+4. Copy `public/scripts/extensions/third-party/nexcore/` into `<SillyTavern>/public/scripts/extensions/third-party/nexcore/`.
+5. **Database Mode:**
+   - **SQLite (Default):** No `.env` needed; `plugins/nexcore/data/nexcore.sqlite` auto-creates on startup.
+   - **MariaDB (Optional):** Copy `plugins/nexcore/.env.example` to `plugins/nexcore/.env`, set `NEXCORE_DB_DRIVER=mariadb` with your `LORE_DB_*` credentials, and import `plugins/nexcore/schema.sql`.
 
-The **NexCore extension source code** is licensed under the **GNU Affero General Public License v3.0 (AGPL-3.0)** to match SillyTavern. Proprietary content and data packs (including Starter World Packs, curated lorebooks, boutique catalogs, and sprite/asset packs sold separately) are not covered by AGPL-3.0 and remain under separate commercial/personal-use terms. See `LICENSE` for the extension source license and `COMMERCIAL_SCOPE.md` for content pack terms.
+</details>
 
-### **AI Concierge (Holly) Disclaimer**
+---
 
-Holly is an in-app assistant persona powered by the external or local LLM you configure. Her responses—including troubleshooting steps, SQL queries, and diagnostic interpretations—are AI-generated and may be inaccurate or incomplete. Always verify suggested changes and maintain backups before running destructive database or file operations (such as `DELETE`, `DROP`, or `Rewind DB`). Holly is strictly a NexCore helper persona and does not provide professional IT, legal, medical, or financial advice. NexCore and its authors are not liable for actions taken based on AI-generated outputs.
+## NexCore Workspace (Optional Companion Extension)
 
-NexCore is an independent extension and is not affiliated with or endorsed by SillyTavern.
+**NexCore Workspace** provides a focused roleplay shell with a pinnable left tool rail, integrated top biometrics/location bar, floating Group Queue, and `/` slash-command palette.
+
+1. Copy `public/scripts/extensions/third-party/nexcore-v1-stage/` into `<SillyTavern>/public/scripts/extensions/third-party/nexcore-v1-stage/`.
+2. **Restart SillyTavern** and open **Extensions -> NexCore Workspace** (enable it if disabled).
+3. Click **Toggle NexCore Workspace** (and optionally check **Auto-launch on startup**).
+4. **Tips & Upgrades:**
+   - Use the top-left thumbtack icon to pin or auto-hide the Workspace rail, or click **Exit Workspace** at the bottom of the rail to return to the standard SillyTavern layout.
+   - If upgrading from an earlier build and floating widgets overlap, click **Reset Position** (`↺`) on **Scene Control** to auto-fit **Biometrics HUD**, **Scene Control**, and **2D Spatial Map Pop Out** cleanly inside the left gutter.
+
+---
+
+## License
+
+Licensed under the **GNU Affero General Public License v3.0 (AGPL-3.0)**. See `LICENSE` and `COMMERCIAL_SCOPE.md`.

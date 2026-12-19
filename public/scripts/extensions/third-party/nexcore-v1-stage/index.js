@@ -24,7 +24,7 @@ let isMounted = false;
 
 function updateSettingsStatus(active) {
     const el = document.getElementById('nc_v1_stage_status');
-    if (el) el.textContent = active ? 'Shell: Active (Stage Workspace)' : 'Shell: Inactive';
+    if (el) el.textContent = active ? 'Workspace: Active' : 'Workspace: Inactive';
     const btn = document.getElementById('nc_v1_stage_toggle_btn');
     if (btn) btn.classList.toggle('is-active', active);
 }
