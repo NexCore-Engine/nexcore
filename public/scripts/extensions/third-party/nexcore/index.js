@@ -1215,6 +1215,7 @@ async function openSpatialGalleryPicker(onSelectUrl) {
     }
 }
 
+if (typeof window !== 'undefined') window.nexcoreOpenSpatialMap = openSpatialMapModal;
 async function openSpatialMapModal({ realmId = null, parentId = null } = {}) {
     const context = SillyTavern.getContext();
     $('#nc_spatial_map_overlay').remove();

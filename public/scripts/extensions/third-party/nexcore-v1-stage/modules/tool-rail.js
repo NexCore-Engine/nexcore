@@ -17,18 +17,13 @@ const RAIL_ITEMS = [
 
 function triggerNexcoreV2Action(item) {
     if (item.id === 'spatial_map') {
+        if (typeof window.nexcoreOpenSpatialMap === 'function') {
+            window.nexcoreOpenSpatialMap();
+            return;
+        }
         const directBtn = document.querySelector('#nc_kb_spatial_map_btn') || document.querySelector('#nc_roster_spatial_map_btn');
         if (directBtn) {
             directBtn.click();
-            return;
-        }
-        const wlBtn = document.querySelector('#lodge_lore_manage_btn');
-        if (wlBtn) {
-            wlBtn.click();
-            setTimeout(() => {
-                const mapBtn = document.querySelector('#nc_kb_spatial_map_btn');
-                if (mapBtn) mapBtn.click();
-            }, 350);
             return;
         }
     }
