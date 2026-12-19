@@ -4058,8 +4058,8 @@ dialog.lodge-lore-slots-dialog::backdrop {
     flex-direction: column;
     resize: both;
     overflow: hidden;
-    min-width: 280px;
-    min-height: 200px;
+    min-width: 200px;
+    min-height: 180px;
     border-radius: 10px;
     border: 1px solid var(--nc-border-strong, rgba(148, 163, 184, 0.35));
     background: var(--nc-bg-modal, #0b0d12);

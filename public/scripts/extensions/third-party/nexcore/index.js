@@ -1991,6 +1991,31 @@ async function openConciergeModal() {
     });
 }
 
+function getStageRailMinLeft(fallback = 8) {
+    const rail = document.getElementById('nc_v1_tool_rail');
+    if (!rail) return fallback;
+    if (rail.classList.contains('is-pinned')) {
+        const listEl = rail.querySelector('.nc-v1-rail-list');
+        const r = listEl ? listEl.getBoundingClientRect() : rail.getBoundingClientRect();
+        return Math.max(fallback, Math.round((r.right || 76) + 12));
+    }
+    return Math.max(fallback, 16);
+}
+
+function computeLeftGutterRect({ maxWidth = 360, minSaneWidth = 200 } = {}) {
+    const left = getStageRailMinLeft(16);
+    const sheld = document.getElementById('sheld');
+    let width = Math.min(maxWidth, Math.max(minSaneWidth, (window.innerWidth || 1280) - left - 16));
+    if (sheld && sheld.offsetParent !== null) {
+        const sRect = sheld.getBoundingClientRect();
+        if (sRect.left > left + 120) {
+            const rightEdge = Math.round(sRect.left - 12);
+            width = Math.max(minSaneWidth, Math.min(maxWidth, rightEdge - left));
+        }
+    }
+    return { left, width };
+}
+
 async function openSpatialMiniWidget({ realmId = null, parentId = null, posZ = 0 } = {}) {
     const context = SillyTavern.getContext();
     $('#nc_spatial_mini_widget').remove();
@@ -2001,10 +2026,26 @@ async function openSpatialMiniWidget({ realmId = null, parentId = null, posZ = 0
     try { savedRect = JSON.parse(localStorage.getItem(RECT_KEY) || 'null'); } catch { savedRect = null; }
     const vw = window.innerWidth || 1280;
     const vh = window.innerHeight || 720;
-    const initW = Math.min(vw - 24, Math.max(280, Number(savedRect?.width) || 420));
-    const initH = Math.min(vh - 24, Math.max(200, Number(savedRect?.height) || 340));
-    const initL = Math.min(Math.max(8, Number(savedRect?.left ?? 24)), Math.max(8, vw - initW - 8));
-    const initT = Math.min(Math.max(8, Number(savedRect?.top ?? 80)), Math.max(8, vh - initH - 8));
+    const gutter = computeLeftGutterRect({ maxWidth: 360, minSaneWidth: 200 });
+    let defaultTop = 54;
+    for (const widId of ['lodge-stage-biometrics-hud', 'nc_phase8_scene_bar']) {
+        const el = document.getElementById(widId);
+        if (el && el.offsetParent !== null && el.style.display !== 'none') {
+            const er = el.getBoundingClientRect();
+            if (er.bottom > 0 && er.left < gutter.left + gutter.width) {
+                defaultTop = Math.max(defaultTop, Math.round(er.bottom + 12));
+            }
+        }
+    }
+    const defaultH = Math.min(320, Math.max(190, vh - defaultTop - 16));
+    const hasValidSaved = Boolean(savedRect && typeof savedRect.left === 'number' && typeof savedRect.top === 'number');
+    let initW = hasValidSaved ? Math.min(vw - 24, Math.max(200, Number(savedRect.width) || gutter.width)) : gutter.width;
+    let initH = hasValidSaved ? Math.min(vh - 24, Math.max(180, Number(savedRect.height) || defaultH)) : defaultH;
+    let initL = hasValidSaved ? Math.min(Math.max(gutter.left, Number(savedRect.left)), Math.max(8, vw - initW - 8)) : gutter.left;
+    let initT = hasValidSaved ? Math.min(Math.max(8, Number(savedRect.top)), Math.max(8, vh - initH - 8)) : defaultTop;
+    if (initL < gutter.left + gutter.width && initL + initW > gutter.left + gutter.width) {
+        initW = Math.max(200, gutter.left + gutter.width - initL);
+    }
 
     const $w = $(`
         <div id="nc_spatial_mini_widget" class="nc-spatial-mini-widget" style="left:${initL}px;top:${initT}px;width:${initW}px;height:${initH}px;">
@@ -2123,6 +2164,40 @@ async function openSpatialMiniWidget({ realmId = null, parentId = null, posZ = 0
         }
     };
 
+    let didInitialFit = false;
+    const fitMiniToViewport = () => {
+        const vpEl = $w.find('#nc_spm_viewport')[0];
+        if (!vpEl) return;
+        const r = vpEl.getBoundingClientRect();
+        if (r.width <= 0 || r.height <= 0) return;
+        const nodesAll = Array.isArray(lastData?.nodes) ? lastData.nodes : [];
+        const visibleNodes = nodesAll.filter(n => Number(n.pos_z || 0) === Number(curZ));
+        if (visibleNodes.length === 0) {
+            zoom = Math.max(0.22, Math.min(0.85, Math.min(r.width / 800, r.height / 550)));
+            panX = Math.round(r.width / 2);
+            panY = Math.round(r.height / 2);
+            applyTransform();
+            return;
+        }
+        let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+        for (const n of visibleNodes) {
+            const x = Number(n.pos_x || 0) * PX_PER_UNIT;
+            const y = Number(n.pos_y || 0) * PX_PER_UNIT;
+            if (x < minX) minX = x;
+            if (x + 150 > maxX) maxX = x + 150;
+            if (y < minY) minY = y;
+            if (y + 70 > maxY) maxY = y + 70;
+        }
+        const spanW = Math.max(260, maxX - minX + 60);
+        const spanH = Math.max(180, maxY - minY + 60);
+        zoom = Math.max(0.2, Math.min(1.0, Math.min((r.width - 20) / spanW, (r.height - 20) / spanH)));
+        const midX = (minX + maxX) / 2;
+        const midY = (minY + maxY) / 2;
+        panX = Math.round(r.width / 2 - midX * zoom);
+        panY = Math.round(r.height / 2 - midY * zoom);
+        applyTransform();
+    };
+
     let prevVpW = 0;
     let prevVpH = 0;
     const refitMiniViewport = () => {
@@ -2132,7 +2207,10 @@ async function openSpatialMiniWidget({ realmId = null, parentId = null, posZ = 0
         const newW = r.width;
         const newH = r.height;
         if (newW <= 0 || newH <= 0) return;
-        if (prevVpW > 0 && prevVpH > 0 && (Math.abs(newW - prevVpW) > 0.5 || Math.abs(newH - prevVpH) > 0.5)) {
+        if (!didInitialFit && lastData) {
+            fitMiniToViewport();
+            didInitialFit = true;
+        } else if (prevVpW > 0 && prevVpH > 0 && (Math.abs(newW - prevVpW) > 0.5 || Math.abs(newH - prevVpH) > 0.5)) {
             const scaleRatio = Math.min(newW / prevVpW, newH / prevVpH);
             if (scaleRatio > 0 && Number.isFinite(scaleRatio)) {
                 zoom = Math.min(2.5, Math.max(0.25, zoom * scaleRatio));
@@ -2241,6 +2319,10 @@ async function openSpatialMiniWidget({ realmId = null, parentId = null, posZ = 0
             lastData = d;
             applyMiniBackdrop();
             renderMiniScene();
+            if (!didInitialFit) {
+                fitMiniToViewport();
+                didInitialFit = true;
+            }
         } catch (err) {
             toastr.error(`Floating Map load failed: ${err.message}`);
         }
@@ -14929,31 +15011,6 @@ jQuery(async () => {
 
         startStageHudEcgLoop();
         return hud;
-    };
-
-    const getStageRailMinLeft = (fallback = 8) => {
-        const rail = document.getElementById('nc_v1_tool_rail');
-        if (!rail) return fallback;
-        if (rail.classList.contains('is-pinned')) {
-            const listEl = rail.querySelector('.nc-v1-rail-list');
-            const r = listEl ? listEl.getBoundingClientRect() : rail.getBoundingClientRect();
-            return Math.max(fallback, Math.round((r.right || 76) + 12));
-        }
-        return Math.max(fallback, 16);
-    };
-
-    const computeLeftGutterRect = ({ maxWidth = 360, minSaneWidth = 220 } = {}) => {
-        const left = getStageRailMinLeft(16);
-        const sheld = document.getElementById('sheld');
-        let width = Math.min(maxWidth, Math.max(minSaneWidth, window.innerWidth - left - 16));
-        if (sheld && sheld.offsetParent !== null) {
-            const sRect = sheld.getBoundingClientRect();
-            if (sRect.left > left + 120) {
-                const rightEdge = Math.round(sRect.left - 12);
-                width = Math.max(minSaneWidth, Math.min(maxWidth, rightEdge - left));
-            }
-        }
-        return { left, width };
     };
 
     const syncStageHudPosition = (forceDefault = false) => {
