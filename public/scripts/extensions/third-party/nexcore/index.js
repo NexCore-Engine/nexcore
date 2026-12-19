@@ -12648,6 +12648,7 @@ function bindSettingsUI() {
     $('#lodge_lore_distill_btn').on('click', openDistillSceneModal);
     $('#lodge_lore_visual_btn').on('click', openSceneVisualPromptModal);
     $('#lodge_lore_concierge_btn').on('click', () => openConciergeModal());
+    $('#lodge_lore_spatial_map_btn').on('click', () => (typeof window.nexcoreOpenSpatialMap === 'function' ? window.nexcoreOpenSpatialMap() : openSpatialMapModal()));
     $('#lodge_lore_sprites_btn').on('click', () => openSpriteEngineModal().catch(err => { console.error('[nexcore] Sprites open error:', err); toastr.error(`Sprites error: ${err.message}`); }));
     $('#lodge_lore_logs_btn').on('click', openServerLogsModal);
     $('#lodge_lore_restart_btn').on('click', openRestartServerModal);
