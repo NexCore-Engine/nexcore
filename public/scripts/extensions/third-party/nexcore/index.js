@@ -777,6 +777,9 @@ function renderFragmentsRows($tbody, fragments, $status, onRefresh, distinctArcs
         const realmBadgeName = frag.realm_name
             || (frag.realm_id ? (cachedRealmsData.find(r => Number(r.realm_id) === Number(frag.realm_id))?.realm_name || `Realm #${frag.realm_id}`) : 'Global / Unassigned');
         const realmBadgeHtml = `<span class="nc-kb-realm-badge" style="display:inline-block;padding:1px 6px;margin-right:5px;border-radius:999px;font-size:10px;font-weight:600;background:var(--nc-accent-soft);border:1px solid var(--nc-border);color:var(--nc-text);vertical-align:middle;">${escapeHtml(realmBadgeName)}</span>`;
+        const orphanBadgeHtml = frag.orphan_reason
+            ? `<span class="nc-kb-orphan-badge" title="Orphan reason: ${escapeHtml(frag.orphan_reason)}" style="display:inline-block;padding:1px 6px;margin-right:5px;border-radius:999px;font-size:10px;font-weight:600;background:rgba(239,68,68,0.16);border:1px solid rgba(239,68,68,0.45);color:#fca5a5;vertical-align:middle;">Orphan: ${escapeHtml(frag.orphan_reason)}</span>`
+            : '';
         const parentPillHtml = frag.parent_title
             ? `<span class="nc-kb-parent-pill" title="Parent Location">&#8627; ${escapeHtml(frag.parent_title)}</span>`
             : '';
@@ -795,7 +798,7 @@ function renderFragmentsRows($tbody, fragments, $status, onRefresh, distinctArcs
                     <div class="lodge-lore-frag-title" style="${indentStyle}">
                         ${caretHtml}<span class="lodge-lore-type-badge" data-type="${escapeHtml(ftype)}">${typeLabel}</span>${title}
                     </div>
-                    <div class="lodge-lore-frag-meta" style="${indentStyle}">${realmBadgeHtml}${parentPillHtml}${arcSuffix ? `[${arcSuffix.trim()}] ` : ''}${source ? `[${source}] ` : ''}${preview}...</div>
+                    <div class="lodge-lore-frag-meta" style="${indentStyle}">${realmBadgeHtml}${orphanBadgeHtml}${parentPillHtml}${arcSuffix ? `[${arcSuffix.trim()}] ` : ''}${source ? `[${source}] ` : ''}${preview}...</div>
                 </td>
                 <td><input type="checkbox" class="lodge-lore-chk-enabled" ${frag.is_enabled ? 'checked' : ''} /></td>
                 <td><input type="checkbox" class="lodge-lore-chk-constant" ${frag.is_constant ? 'checked' : ''} /></td>
@@ -1853,17 +1856,18 @@ async function openConciergeModal() {
                     <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;border:1px solid var(--nc-border);border-radius:8px;background:var(--nc-bg-surface);">
                         <span style="font-weight:600;font-size:13.5px;">Guided Walkthrough:</span>
                         <select id="nc_con_tutorial_sel" class="text_pole" style="flex:1 1 240px;font-size:14px;min-height:34px;">
-                            <option value="setup">1. Setup, Realms &amp; Dual-Instance Architecture</option>
-                            <option value="architecture">2. Core Architecture, 3-Tier RAG &amp; Firewall</option>
+                            <option value="setup">1. Setup, Realms &amp; Getting Started</option>
+                            <option value="architecture">2. Core Architecture, 3-Tier Memory &amp; Firewall</option>
                             <option value="wardrobe">3. Wardrobe, 8-Slot Boutique &amp; Attire Diagnostics</option>
                             <option value="spatial">4. Spatial (X, Y, Z) Hierarchy &amp; 2D Floorplan Map</option>
                             <option value="props">5. Persistent Props, Seeder, Edges &amp; Triggers</option>
-                            <option value="sprites">6. Sprite Studio v2, 28 Emotions &amp; Outfit Linking</option>
-                            <option value="diagnostics">7. Live MariaDB Diagnostics &amp; Troubleshooting</option>
+                            <option value="sprites">6. Sprites, Core 8 &amp; Outfit Linking</option>
+                            <option value="diagnostics">7. Live Database Diagnostics &amp; Troubleshooting</option>
+                            <option value="scene_hygiene">8. Scene Control, Relationships &amp; World Ledger Hygiene</option>
                         </select>
                         <button type="button" id="nc_con_tutorial_btn" class="menu_button nexcore-action-btn nexcore-action-btn--primary" style="font-size:14px;min-height:34px;padding:6px 12px;">Start Walkthrough</button>
                     </div>
-                    <pre id="nc_con_output" class="lodge-lore-output" style="min-height:240px;flex:1 1 auto;max-height:48vh;overflow:auto;margin:0;padding:12px 14px;font-size:13.5px;line-height:1.45;white-space:pre-wrap;border:1px solid var(--nc-border);border-radius:8px;background:rgba(0,0,0,0.35);">Click a diagnostic check above to inspect live MariaDB state...</pre>
+                    <pre id="nc_con_output" class="lodge-lore-output" style="min-height:240px;flex:1 1 auto;max-height:48vh;overflow:auto;margin:0;padding:12px 14px;font-size:13.5px;line-height:1.45;white-space:pre-wrap;border:1px solid var(--nc-border);border-radius:8px;background:rgba(0,0,0,0.35);">Click a diagnostic check above to inspect live database state...</pre>
                 </div>
             </div>
         </div>
@@ -1875,7 +1879,7 @@ async function openConciergeModal() {
     $(document).on('keydown.ncConcierge', (e) => { if (e.key === 'Escape') closeCon(); });
 
     const runDiag = async (action) => {
-        const $out = $ov.find('#nc_con_output').text('Running live MariaDB diagnostic...');
+        const $out = $ov.find('#nc_con_output').text('Running live database diagnostic...');
         const activeSlug = getActiveRealm();
         const realmParam = activeSlug === 'auto' || activeSlug === 'all' ? '' : activeSlug;
         try {
@@ -2679,7 +2683,7 @@ async function openFragmentEditorModal({ fragmentId = null, distinctArcs = [], p
                     <div class="lodge-lore-ed-entity-controls">
                         <input id="lodge_lore_ed_entity_add" class="text_pole" type="text" list="ll-ed-entities-list" placeholder="+ Link Entity (comma-separated, press Enter)..." style="flex:1 1 auto;min-width:180px;height:36px;" />
                         <button id="lodge_lore_ed_entity_btn" class="menu_button lodge-lore-ed-entity-action-btn" type="button">Add</button>
-                        <button id="lodge_lore_ed_entity_scan" class="menu_button lodge-lore-ed-entity-action-btn" type="button" title="Scan Title &amp; Full Content for known MariaDB entities">
+                        <button id="lodge_lore_ed_entity_scan" class="menu_button lodge-lore-ed-entity-action-btn" type="button" title="Scan Title &amp; Full Content for known database entities">
                             <i class="fa-solid fa-magnifying-glass"></i> Scan Content
                         </button>
                     </div>
@@ -3245,7 +3249,7 @@ async function openFragmentEditorModal({ fragmentId = null, distinctArcs = [], p
             return;
         }
         $saveBtn.prop('disabled', true);
-        $status.text(isNew ? 'Creating World Ledger entry...' : 'Saving changes to MariaDB...');
+        $status.text(isNew ? 'Creating World Ledger entry...' : 'Saving changes to database...');
         try {
             const payload = {
                 title: $title.val().trim(),
@@ -4508,6 +4512,7 @@ async function openManageFragmentsModal() {
                     <button type="button" class="menu_button nc-lmi-quick" data-type="world_lore" style="width:auto;display:inline-flex;align-items:center;white-space:nowrap;flex-shrink:0;padding:4px 11px;font-size:11.5px;line-height:1.2;border-radius:999px;">Lore</button>
                     <button type="button" class="menu_button nc-lmi-quick" data-type="episodic_memory" style="width:auto;display:inline-flex;align-items:center;white-space:nowrap;flex-shrink:0;padding:4px 11px;font-size:11.5px;line-height:1.2;border-radius:999px;">Memories</button>
                     <button type="button" class="menu_button nc-lmi-quick" data-type="toolkit" title="Preset, Reasoning &amp; Diagnostic Directives" style="width:auto;display:inline-flex;align-items:center;white-space:nowrap;flex-shrink:0;padding:4px 11px;font-size:11.5px;line-height:1.2;border-radius:999px;">Directives</button>
+                    <button type="button" id="nc_lmi_orphaned_pill" class="menu_button nc-lmi-orphan-pill" title="Show unassigned or dangling entries" style="width:auto;display:inline-flex;align-items:center;white-space:nowrap;flex-shrink:0;padding:4px 11px;font-size:11.5px;line-height:1.2;border-radius:999px;">Orphaned</button>
                 </div>
             </div>
             <div class="lodge-lore-modal-toolbar">
@@ -4515,6 +4520,7 @@ async function openManageFragmentsModal() {
                 <select id="lodge_lore_mgr_filter" class="text_pole">
                     <option value="all">All Realms</option>
                     <option value="realm_global">Global / Unassigned</option>
+                    <option value="orphaned">Orphaned (Unassigned / Dangling)</option>
                     <option value="constant">Constant Only</option>
                     <option value="untriggered">Untriggered (No Keys)</option>
                 </select>
@@ -4961,6 +4967,17 @@ async function openManageFragmentsModal() {
         });
     };
     $modal.find('#lodge_lore_mgr_type').on('change', function () { syncLmiActivePill($(this).val()); });
+    const syncOrphanPill = () => {
+        const isOrph = String($filter.val() || '') === 'orphaned';
+        $modal.find('#nc_lmi_orphaned_pill')
+            .toggleClass('is-active', isOrph)
+            .css('outline', isOrph ? '1px solid #ef4444' : 'none');
+    };
+    $filter.on('change', syncOrphanPill);
+    $modal.on('click', '#nc_lmi_orphaned_pill', function () {
+        const nextVal = String($filter.val() || '') === 'orphaned' ? 'all' : 'orphaned';
+        $filter.val(nextVal).trigger('change');
+    });
     $modal.on('click', '.nc-lmi-quick', function () {
         const t = String($(this).data('type') || 'all');
         syncLmiActivePill(t);
@@ -5081,11 +5098,34 @@ async function openSearchArchiveModal() {
     const PAGE_SIZE = 25;
     let currentOffset = 0;
     let lastTotal = 0;
+    let viewMode = 'sessions'; // 'sessions' | 'messages'
+    let onlyOrphaned = false;
+    const selectedSessions = new Set();
+    const selectedMessageIds = new Set();
 
     const $modal = $(`
         <div class="lodge-lore-modal">
+            <div class="lodge-lore-modal-header" style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
+                <h3 style="margin:0;">Chat Ledger</h3>
+                <span style="font-size:0.8em;color:var(--nc-text-muted);">Chat Sessions &amp; Archived Dialogue Turns (Separate from World Ledger)</span>
+            </div>
+            <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:7px 12px;margin-bottom:8px;border:1px solid var(--nc-border,#333);border-radius:8px;background:rgba(255,255,255,0.03);font-size:0.82em;">
+                <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+                    <button type="button" id="nc_cl_mode_sessions" class="menu_button nc-cl-mode-btn is-active" style="width:auto;display:inline-flex;align-items:center;white-space:nowrap;padding:4px 11px;font-size:11.5px;line-height:1.2;border-radius:999px;outline:1px solid var(--SmartThemeQuoteColor,#d4af37);">By Chat Session</button>
+                    <button type="button" id="nc_cl_mode_messages" class="menu_button nc-cl-mode-btn" style="width:auto;display:inline-flex;align-items:center;white-space:nowrap;padding:4px 11px;font-size:11.5px;line-height:1.2;border-radius:999px;">By Message</button>
+                    <button type="button" id="nc_cl_orphaned_pill" class="menu_button" title="Compare DB chat sessions against SillyTavern .jsonl files on disk" style="width:auto;display:inline-flex;align-items:center;white-space:nowrap;padding:4px 11px;font-size:11.5px;line-height:1.2;border-radius:999px;">Orphaned</button>
+                </div>
+                <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                    <label style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;font-size:12px;">
+                        <input type="checkbox" id="nc_cl_select_all" /> Select All
+                    </label>
+                    <button type="button" id="nc_cl_bulk_delete" class="menu_button nexcore-action-btn nexcore-action-btn--danger" disabled>
+                        <i class="fa-solid fa-trash"></i> Delete Selected (0)
+                    </button>
+                </div>
+            </div>
             <div class="lodge-lore-modal-toolbar">
-                <input id="lodge_lore_arch_q" class="text_pole" type="text" placeholder="Search chat archive keywords or phrases..." />
+                <input id="lodge_lore_arch_q" class="text_pole" type="text" placeholder="Search chat ID, character/group, or message text..." />
                 <select id="lodge_lore_arch_type" class="text_pole">
                     <option value="all">All Chats</option>
                     <option value="group">Group Chats</option>
@@ -5097,9 +5137,9 @@ async function openSearchArchiveModal() {
                 </button>
             </div>
             <div class="lodge-lore-pager">
-                <span id="lodge_lore_arch_status" class="lodge-lore-modal-status">Enter a query or click Search.</span>
+                <span id="lodge_lore_arch_status" class="lodge-lore-modal-status">Loading Chat Ledger...</span>
                 <div class="nexcore-action-group">
-                    <button id="lodge_lore_arch_ingest" class="menu_button nexcore-action-btn nexcore-action-btn--secondary" type="button" title="Scan and import legacy .jsonl chat files into MariaDB Archive (idempotent SHA-256)"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg> Ingest Legacy Chats</button>
+                    <button id="lodge_lore_arch_ingest" class="menu_button nexcore-action-btn nexcore-action-btn--secondary" type="button" title="Scan and import legacy .jsonl chat files into Database Archive (idempotent SHA-256)"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg> Ingest Legacy Chats</button>
                     <button id="lodge_lore_arch_prev" class="menu_button nexcore-action-btn nexcore-action-btn--secondary" type="button" disabled>Prev</button>
                     <button id="lodge_lore_arch_next" class="menu_button nexcore-action-btn nexcore-action-btn--secondary" type="button" disabled>Next</button>
                 </div>
@@ -5116,9 +5156,198 @@ async function openSearchArchiveModal() {
     const $prev = $modal.find('#lodge_lore_arch_prev');
     const $next = $modal.find('#lodge_lore_arch_next');
     const $ingestBtn = $modal.find('#lodge_lore_arch_ingest');
+    const $selectAll = $modal.find('#nc_cl_select_all');
+    const $bulkDelBtn = $modal.find('#nc_cl_bulk_delete');
+
+    const clearLocalDraftForChat = (chatId) => {
+        const cleanKeyPart = String(chatId || '').trim().replace(/\.jsonl$/i, '').replace(/[^a-zA-Z0-9._-]/g, '_');
+        if (!cleanKeyPart) return;
+        try { localStorage.removeItem(`nexcore_draft_${cleanKeyPart}`); } catch { /* ignore */ }
+    };
+
+    const updateBulkBar = () => {
+        const activeSet = viewMode === 'sessions' ? selectedSessions : selectedMessageIds;
+        const cnt = activeSet.size;
+        $bulkDelBtn
+            .html(`<i class="fa-solid fa-trash"></i> ${viewMode === 'sessions' ? 'Scrub' : 'Delete'} Selected (${cnt})`)
+            .prop('disabled', cnt === 0);
+        const $vis = $list.find(viewMode === 'sessions' ? '.nc-cl-sess-chk' : '.nc-cl-msg-chk');
+        $selectAll.prop('checked', $vis.length > 0 && $vis.filter(':checked').length === $vis.length);
+    };
+
+    const syncHeaderPills = () => {
+        $modal.find('#nc_cl_mode_sessions')
+            .toggleClass('is-active', viewMode === 'sessions')
+            .css('outline', viewMode === 'sessions' ? '1px solid var(--SmartThemeQuoteColor,#d4af37)' : 'none');
+        $modal.find('#nc_cl_mode_messages')
+            .toggleClass('is-active', viewMode === 'messages')
+            .css('outline', viewMode === 'messages' ? '1px solid var(--SmartThemeQuoteColor,#d4af37)' : 'none');
+        $modal.find('#nc_cl_orphaned_pill')
+            .toggle(viewMode === 'sessions')
+            .toggleClass('is-active', onlyOrphaned)
+            .css('outline', onlyOrphaned ? '1px solid #ef4444' : 'none');
+        $prev.toggle(viewMode === 'messages');
+        $next.toggle(viewMode === 'messages');
+    };
+
+    const openConfirmModal = ({ title, bodyHtml, confirmLabel, onConfirm }) => {
+        $('#nc_arch_del_overlay').remove();
+        const $ov = $(`
+            <div id="nc_arch_del_overlay" class="nexcore-native-modal-overlay" role="dialog" aria-modal="true" style="z-index:10060;">
+                <div class="nexcore-native-modal" style="max-width:460px;">
+                    <div class="nexcore-native-modal-head">
+                        <div class="nexcore-native-modal-title" style="color:var(--nc-danger);">${escapeHtml(title)}</div>
+                        <button type="button" class="menu_button nexcore-action-btn nexcore-action-btn--secondary nc-ad-close">Close</button>
+                    </div>
+                    <div class="nexcore-native-modal-body" style="font-size:12.5px;line-height:1.5;">${bodyHtml}</div>
+                    <div class="nexcore-native-modal-foot" style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px;">
+                        <button type="button" class="menu_button nexcore-action-btn nexcore-action-btn--secondary nc-ad-close">Cancel</button>
+                        <button type="button" id="nc_ad_confirm" class="menu_button nexcore-action-btn nexcore-action-btn--danger">${escapeHtml(confirmLabel)}</button>
+                    </div>
+                </div>
+            </div>
+        `);
+        appendTopLayerOverlay($ov);
+        const closeAd = () => { $(document).off('keydown.ncAd'); $ov.remove(); };
+        $ov.find('.nc-ad-close').on('click', closeAd);
+        $ov.on('click', (ev) => { if (ev.target === $ov[0]) closeAd(); });
+        $(document).on('keydown.ncAd', (ev) => { if (ev.key === 'Escape') closeAd(); });
+        $ov.find('#nc_ad_confirm').on('click', async () => {
+            const $b = $ov.find('#nc_ad_confirm').prop('disabled', true);
+            try {
+                await onConfirm();
+                closeAd();
+            } catch (err) {
+                toastr.error(`Action failed: ${err.message}`);
+                $b.prop('disabled', false);
+            }
+        });
+    };
+
+    const scrubChatById = async (chatId) => {
+        const res = await fetch(`${API_BASE}/chat/scrub`, {
+            method: 'POST',
+            headers: { ...context.getRequestHeaders(), 'Content-Type': 'application/json' },
+            body: JSON.stringify({ chat_id: chatId }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data?.ok) throw new Error(data?.error || `HTTP ${res.status}`);
+        clearLocalDraftForChat(chatId);
+        return Number(data.totalDeleted || 0);
+    };
+
+    const loadSessions = async () => {
+        $status.text('Loading chat sessions...');
+        try {
+            const params = new URLSearchParams({
+                q: $q.val().trim(),
+                chat_type: $type.val(),
+                character: $char.val().trim(),
+                orphaned: onlyOrphaned ? '1' : '0',
+            });
+            const res = await fetch(`${API_BASE}/archive/sessions?${params.toString()}`, {
+                headers: context.getRequestHeaders(),
+            });
+            const rawText = await res.text();
+            let data = null;
+            try { data = JSON.parse(rawText); } catch { data = null; }
+            if (!res.ok || !data?.ok) throw new Error(data?.error || `HTTP ${res.status}`);
+            const sessions = Array.isArray(data.sessions) ? data.sessions : [];
+            const orphCnt = Number(data.orphanedCount || 0);
+            $modal.find('#nc_cl_orphaned_pill').text(orphCnt > 0 ? `Orphaned (${orphCnt})` : 'Orphaned');
+            $status.text(`Showing ${sessions.length} chat session(s) (${orphCnt} orphaned, ${Number(data.diskFilesCount || 0)} .jsonl files on disk).`);
+
+            $list.empty();
+            if (sessions.length === 0) {
+                $list.append(`<div class="lodge-lore-modal-status">${onlyOrphaned ? 'No orphaned chat sessions found.' : 'No chat sessions found in database.'}</div>`);
+                updateBulkBar();
+                return;
+            }
+
+            for (const s of sessions) {
+                const badge = s.chat_type === 'group' ? 'Group' : 'Individual';
+                const checked = selectedSessions.has(s.chat_id) ? 'checked' : '';
+                const dateRange = [s.first_date, s.last_date].filter(Boolean).map(d => escapeHtml(String(d))).join(' &rarr; ') || 'No date';
+                const orphanBadge = s.is_orphaned
+                    ? `<span style="display:inline-block;padding:1px 7px;border-radius:999px;font-size:10.5px;font-weight:600;background:rgba(239,68,68,0.16);border:1px solid rgba(239,68,68,0.45);color:#fca5a5;">Orphaned (Not on disk)</span>`
+                    : '';
+                const $card = $(`
+                    <div class="lodge-lore-archive-card" data-chat-id="${escapeHtml(s.chat_id)}">
+                        <div class="lodge-lore-archive-header" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                            <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;min-width:0;">
+                                <input type="checkbox" class="nc-cl-sess-chk" data-chat-id="${escapeHtml(s.chat_id)}" ${checked} />
+                                <span class="lodge-lore-archive-badge">[${badge}]</span>
+                                <b>${escapeHtml(s.group_or_char_name)}</b>
+                                ${orphanBadge}
+                                <span style="font-size:11.5px;color:var(--nc-text-muted);">${Number(s.message_count || 0)} msg(s) &bull; ${dateRange}</span>
+                            </div>
+                            <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+                                <button type="button" class="menu_button nexcore-action-btn nexcore-action-btn--secondary nc-cl-view-msgs" title="View messages for this character/chat">View Messages</button>
+                                <button type="button" class="menu_button nexcore-action-btn nexcore-action-btn--danger nc-cl-scrub-btn" title="Purge chat_sessions, chat_messages, chat_archive, somatic logs, and chat-stamped fragments">Purge / Scrub Chat</button>
+                            </div>
+                        </div>
+                        <div style="font-size:11.5px;color:var(--nc-text-muted);margin-top:4px;word-break:break-all;">Chat ID: <code>${escapeHtml(s.chat_id)}</code></div>
+                    </div>
+                `);
+
+                $card.find('.nc-cl-sess-chk').on('change', function (e) {
+                    e.stopPropagation();
+                    if ($(this).is(':checked')) selectedSessions.add(s.chat_id);
+                    else selectedSessions.delete(s.chat_id);
+                    updateBulkBar();
+                });
+
+                $card.find('.nc-cl-view-msgs').on('click', (e) => {
+                    e.stopPropagation();
+                    viewMode = 'messages';
+                    onlyOrphaned = false;
+                    $char.val(s.group_or_char_name);
+                    syncHeaderPills();
+                    runSearch(0);
+                });
+
+                $card.find('.nc-cl-scrub-btn').on('click', async (e) => {
+                    e.stopPropagation();
+                    let previewText = '';
+                    try {
+                        const pRes = await fetch(`${API_BASE}/chat/scrub-preview`, {
+                            method: 'POST',
+                            headers: { ...context.getRequestHeaders(), 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ chat_id: s.chat_id }),
+                        });
+                        const pData = await pRes.json();
+                        if (pRes.ok && pData?.ok) {
+                            const c = pData.counts || {};
+                            previewText = `<div style="margin-top:8px;padding:8px 10px;border:1px solid var(--nc-border);border-radius:6px;background:rgba(0,0,0,0.25);">
+                                <div>Total DB rows: <strong>${Number(pData.totalCount || 0)}</strong></div>
+                                <div>Sessions: <strong>${Number(c.chatSessions || 0)}</strong> &bull; Messages/Archive: <strong>${Number(c.chatMessages || 0) + Number(c.chatArchive || 0)}</strong> &bull; Somatic: <strong>${Number(c.somaticHistory || 0)}</strong> &bull; Snapshots: <strong>${Number(c.turnSnapshots || 0)}</strong> &bull; Fragments: <strong>${Number(c.loreFragments || 0)}</strong></div>
+                            </div>`;
+                        }
+                    } catch { /* ignore */ }
+                    openConfirmModal({
+                        title: 'Purge / Scrub Chat from NexCore DB',
+                        bodyHtml: `Scrub all NexCore DB data for <strong>${escapeHtml(s.chat_id)}</strong>?${previewText}<div style="margin-top:8px;color:var(--nc-text-muted);">Realm-wide canon, character cards, wardrobes, and other chats will not be touched.</div>`,
+                        confirmLabel: 'Purge / Scrub Chat',
+                        onConfirm: async () => {
+                            const totalDel = await scrubChatById(s.chat_id);
+                            selectedSessions.delete(s.chat_id);
+                            toastr.success(`Scrubbed ${totalDel} record(s) for "${s.chat_id}".`);
+                            await loadSessions();
+                        },
+                    });
+                });
+
+                $list.append($card);
+            }
+            updateBulkBar();
+        } catch (err) {
+            $status.text(`Session load error: ${err.message}`);
+        }
+    };
+
     $ingestBtn.on('click', async () => {
         $ingestBtn.prop('disabled', true);
-        $status.text('Ingesting legacy .jsonl chats into MariaDB Archive...');
+        $status.text('Ingesting legacy .jsonl chats into Database Archive...');
         try {
             const res = await fetch(`${API_BASE}/archive/ingest-legacy`, {
                 method: 'POST',
@@ -5130,7 +5359,8 @@ async function openSearchArchiveModal() {
             const msg = `Scanned ${data.filesScanned} file(s): inserted ${data.messagesInserted} new, skipped ${data.duplicatesSkipped} duplicate(s) in ${data.elapsedMs}ms.`;
             $status.text(msg);
             if (typeof toastr !== 'undefined') toastr.success(msg);
-            if ($q.val().trim() || $char.val().trim()) await runSearch(0);
+            if (viewMode === 'sessions') await loadSessions();
+            else if ($q.val().trim() || $char.val().trim()) await runSearch(0);
         } catch (err) {
             $status.text(`Legacy ingest failed: ${err.message}`);
             if (typeof toastr !== 'undefined') toastr.error(`Legacy ingest failed: ${err.message}`);
@@ -5140,8 +5370,12 @@ async function openSearchArchiveModal() {
     });
 
     const runSearch = async (offset = 0) => {
+        if (viewMode === 'sessions') {
+            await loadSessions();
+            return;
+        }
         currentOffset = Math.max(0, offset);
-        $status.text('Searching archive...');
+        $status.text('Searching Chat Ledger messages...');
         try {
             const qVal = $q.val().trim();
             const data = await searchArchive({
@@ -5161,15 +5395,18 @@ async function openSearchArchiveModal() {
             $list.empty();
             if (!data.results || data.results.length === 0) {
                 $list.append('<div class="lodge-lore-modal-status">No matching messages found.</div>');
+                updateBulkBar();
                 return;
             }
 
             for (const row of data.results) {
                 const badge = row.chat_type === 'group' ? 'Group' : 'Individual';
+                const checked = selectedMessageIds.has(Number(row.archive_id)) ? 'checked' : '';
                 const $card = $(`
                     <div class="lodge-lore-archive-card">
                         <div class="lodge-lore-archive-header" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
                             <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                                <input type="checkbox" class="nc-cl-msg-chk" data-id="${row.archive_id}" ${checked} />
                                 <span class="lodge-lore-archive-badge">[${badge}]</span>
                                 <b>${escapeHtml(row.group_or_char_name)}</b>
                                 <span>&bull; Speaker: <b>${escapeHtml(row.sender_name)}</b></span>
@@ -5185,47 +5422,31 @@ async function openSearchArchiveModal() {
                     </div>
                 `);
 
+                $card.find('.nc-cl-msg-chk').on('click', (e) => e.stopPropagation()).on('change', function () {
+                    const aid = Number($(this).data('id'));
+                    if ($(this).is(':checked')) selectedMessageIds.add(aid);
+                    else selectedMessageIds.delete(aid);
+                    updateBulkBar();
+                });
+
                 $card.find('.nc-arch-del-btn').on('click', (e) => {
                     e.stopPropagation();
-                    $('#nc_arch_del_overlay').remove();
-                    const $ov = $(`
-                        <div id="nc_arch_del_overlay" class="nexcore-native-modal-overlay" role="dialog" aria-modal="true">
-                            <div class="nexcore-native-modal" style="max-width:420px;">
-                                <div class="nexcore-native-modal-head">
-                                    <div class="nexcore-native-modal-title" style="color:var(--nc-danger);">Delete Archived Message</div>
-                                    <button type="button" class="menu_button nexcore-action-btn nexcore-action-btn--secondary nc-ad-close">Close</button>
-                                </div>
-                                <div class="nexcore-native-modal-body" style="font-size:12px;">
-                                    Permanently delete archived message <strong>#${row.message_index}</strong> from <strong>${escapeHtml(row.group_or_char_name)}</strong>?
-                                </div>
-                                <div class="nexcore-native-modal-foot" style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px;">
-                                    <button type="button" class="menu_button nexcore-action-btn nexcore-action-btn--secondary nc-ad-close">Cancel</button>
-                                    <button type="button" id="nc_ad_confirm" class="menu_button nexcore-action-btn nexcore-action-btn--danger">Delete</button>
-                                </div>
-                            </div>
-                        </div>
-                    `);
-                    appendTopLayerOverlay($ov);
-                    const closeAd = () => { $(document).off('keydown.ncAd'); $ov.remove(); };
-                    $ov.find('.nc-ad-close').on('click', closeAd);
-                    $ov.on('click', (ev) => { if (ev.target === $ov[0]) closeAd(); });
-                    $(document).on('keydown.ncAd', (ev) => { if (ev.key === 'Escape') closeAd(); });
-                    $ov.find('#nc_ad_confirm').on('click', async () => {
-                        const $b = $ov.find('#nc_ad_confirm').prop('disabled', true);
-                        try {
+                    openConfirmModal({
+                        title: 'Delete Archived Message',
+                        bodyHtml: `Permanently delete archived message <strong>#${row.message_index}</strong> from <strong>${escapeHtml(row.group_or_char_name)}</strong>?`,
+                        confirmLabel: 'Delete',
+                        onConfirm: async () => {
                             const delRes = await fetch(`${API_BASE}/archive/${row.archive_id}`, {
                                 method: 'DELETE',
                                 headers: context.getRequestHeaders(),
                             });
                             const delData = await delRes.json();
                             if (!delRes.ok || !delData.ok) throw new Error(delData.error || `HTTP ${delRes.status}`);
+                            selectedMessageIds.delete(Number(row.archive_id));
                             $card.remove();
+                            updateBulkBar();
                             toastr.success('Deleted archived message.');
-                            closeAd();
-                        } catch (err) {
-                            toastr.error(`Delete failed: ${err.message}`);
-                            $b.prop('disabled', false);
-                        }
+                        },
                     });
                 });
                 const $ctxBox = $card.find('.lodge-lore-archive-context');
@@ -5292,10 +5513,88 @@ async function openSearchArchiveModal() {
 
                 $list.append($card);
             }
+            updateBulkBar();
         } catch (err) {
             $status.text(`Search error: ${err.message}`);
         }
     };
+
+    $modal.find('#nc_cl_mode_sessions').on('click', () => {
+        viewMode = 'sessions';
+        syncHeaderPills();
+        runSearch(0);
+    });
+    $modal.find('#nc_cl_mode_messages').on('click', () => {
+        viewMode = 'messages';
+        syncHeaderPills();
+        runSearch(0);
+    });
+    $modal.find('#nc_cl_orphaned_pill').on('click', () => {
+        onlyOrphaned = !onlyOrphaned;
+        syncHeaderPills();
+        runSearch(0);
+    });
+
+    $selectAll.on('change', function () {
+        const checked = $(this).is(':checked');
+        if (viewMode === 'sessions') {
+            $list.find('.nc-cl-sess-chk').each(function () {
+                const cid = String($(this).data('chat-id') || '');
+                $(this).prop('checked', checked);
+                if (checked && cid) selectedSessions.add(cid);
+                else if (cid) selectedSessions.delete(cid);
+            });
+        } else {
+            $list.find('.nc-cl-msg-chk').each(function () {
+                const aid = Number($(this).data('id'));
+                $(this).prop('checked', checked);
+                if (checked && aid > 0) selectedMessageIds.add(aid);
+                else if (aid > 0) selectedMessageIds.delete(aid);
+            });
+        }
+        updateBulkBar();
+    });
+
+    $bulkDelBtn.on('click', () => {
+        if (viewMode === 'sessions') {
+            const cids = [...selectedSessions];
+            if (cids.length === 0) return;
+            openConfirmModal({
+                title: `Scrub ${cids.length} Chat Session(s)`,
+                bodyHtml: `Purge all NexCore DB data (<code>chat_sessions</code>, <code>chat_messages</code>, <code>chat_archive</code>, somatic logs, turn snapshots, and chat-stamped fragments) for <strong>${cids.length}</strong> selected chat session(s)?`,
+                confirmLabel: `Scrub ${cids.length} Session(s)`,
+                onConfirm: async () => {
+                    let total = 0;
+                    for (const cid of cids) {
+                        total += await scrubChatById(cid);
+                        selectedSessions.delete(cid);
+                    }
+                    toastr.success(`Scrubbed ${total} DB record(s) across ${cids.length} chat session(s).`);
+                    await loadSessions();
+                },
+            });
+        } else {
+            const ids = [...selectedMessageIds].filter(n => Number.isInteger(n) && n > 0);
+            if (ids.length === 0) return;
+            openConfirmModal({
+                title: `Delete ${ids.length} Archived Message(s)`,
+                bodyHtml: `Permanently delete <strong>${ids.length}</strong> selected message(s) from <code>chat_archive</code>?`,
+                confirmLabel: `Delete ${ids.length} Message(s)`,
+                onConfirm: async () => {
+                    const res = await fetch(`${API_BASE}/archive/bulk-delete`, {
+                        method: 'POST',
+                        headers: { ...context.getRequestHeaders(), 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ ids }),
+                    });
+                    const data = await res.json();
+                    if (!res.ok || !data?.ok) throw new Error(data?.error || `HTTP ${res.status}`);
+                    selectedMessageIds.clear();
+                    toastr.success(`Deleted ${Number(data.deletedCount || 0)} archived message(s).`);
+                    await runSearch(currentOffset);
+                },
+            });
+        }
+    });
 
     $modal.find('#lodge_lore_arch_go').on('click', () => runSearch(0));
     $q.on('keydown', (e) => { if (e.key === 'Enter') runSearch(0); });
@@ -5303,6 +5602,7 @@ async function openSearchArchiveModal() {
     $prev.on('click', () => runSearch(currentOffset - PAGE_SIZE));
     $next.on('click', () => runSearch(currentOffset + PAGE_SIZE));
 
+    syncHeaderPills();
     runSearch(0);
     await openNexcorePopup(context, $modal, context.POPUP_TYPE.TEXT, '', {
         wide: true,
@@ -5432,7 +5732,7 @@ async function openCharacterGrowthModal() {
                             <i class="fa-solid fa-wand-magic-sparkles"></i> Synthesize Evolution
                         </button>
                         <button id="lodge_lore_growth_save" class="menu_button" type="button">
-                            <i class="fa-solid fa-floppy-disk"></i> Save Growth to MariaDB
+                            <i class="fa-solid fa-floppy-disk"></i> Save Growth to Database
                         </button>
                     </div>
                     <div id="lodge_lore_growth_stats" class="lodge-lore-growth-stats">Loading characters...</div>
@@ -5549,7 +5849,7 @@ async function openCharacterGrowthModal() {
             $select.val(String(defaultId));
             await loadDossier(defaultId);
         } else {
-            $stats.text('No character entities found in MariaDB.');
+            $stats.text('No character entities found in database.');
         }
     } catch (err) {
         $stats.text(`Error loading character list: ${err.message}`);
@@ -5571,7 +5871,7 @@ async function openCharacterGrowthModal() {
         try {
             const result = await synthesizeCharacterGrowth(currentDossier, $status);
             $textarea.val(result);
-            $status.text('Synthesis complete. Review/edit the addendum below, then click "Save Growth to MariaDB".');
+            $status.text('Synthesis complete. Review/edit the addendum below, then click "Save Growth to Database".');
         } catch (err) {
             $status.text(`Synthesis failed: ${err.message}`);
         } finally {
@@ -5588,7 +5888,7 @@ async function openCharacterGrowthModal() {
             return;
         }
         $saveBtn.prop('disabled', true);
-        $status.text('Saving [Character Growth] to MariaDB...');
+        $status.text('Saving [Character Growth] to database...');
         try {
             const saved = await saveCharacterGrowth({
                 entityId,
@@ -5761,7 +6061,7 @@ async function maybeTriggerAutoDistill(messageIndex) {
                 context.saveSettingsDebounced();
             }
             if (typeof toastr !== 'undefined' && typeof toastr.success === 'function') {
-                toastr.success(`Auto-distilled ${committedCount} beats to MariaDB`);
+                toastr.success(`Auto-distilled ${committedCount} beats to database`);
             }
         }
     } catch (err) {
@@ -7298,7 +7598,7 @@ async function openLodgeStateModal(options = {}) {
                 setTimeout(() => $badge.fadeOut(300), 1200);
             });
             updateSaveAllButton();
-            $status.text(`Saved ${updates.length} character(s) to MariaDB.`);
+            $status.text(`Saved ${updates.length} character(s) to database.`);
         } catch (err) {
             $status.text(`Save All failed: ${err.message}`);
             updateSaveAllButton();
@@ -7680,7 +7980,7 @@ async function openDistillSceneModal() {
             <textarea id="lodge_lore_distill_json" class="text_pole lodge-lore-growth-textarea" placeholder="Extracted facts & state updates JSON..."></textarea>
             <div class="lodge-lore-actions">
                 <button id="lodge_lore_distill_commit" class="menu_button nexcore-action-btn nexcore-action-btn--primary" type="button" disabled>
-                    <i class="fa-solid fa-check"></i> Commit to MariaDB
+                    <i class="fa-solid fa-check"></i> Commit to Database
                 </button>
             </div>
         </div>
@@ -7743,12 +8043,12 @@ async function openDistillSceneModal() {
 
     $commit.on('click', async () => {
         $commit.prop('disabled', true);
-        $status.css('color', '').text('Committing to MariaDB...');
+        $status.css('color', '').text('Committing to database...');
         try {
             const { parsed } = parseDistillJson($textarea.val());
             const meta = Object.keys(activeRealmMeta).length > 0 ? activeRealmMeta : await resolveActiveRealmMeta();
             await commitDistilledResult(parsed, activeChars, groupOrCharName, meta);
-            $status.css('color', 'var(--ll-success)').text('Committed distilled beats, character growth, and state updates to MariaDB.');
+            $status.css('color', 'var(--ll-success)').text('Committed distilled beats, character growth, and state updates to database.');
         } catch (err) {
             $status.css('color', 'var(--ll-danger)').text(`Commit failed: ${err.message}`);
             $commit.prop('disabled', false);
@@ -8024,7 +8324,7 @@ const ST_28_EMOTIONS = [
     { key: 'surprise', label: 'Surprise', instruction: 'alert widened eyes, subtly raised eyebrows, slight intake of breath' },
 ];
 
-const DEFAULT_STARTER_EMOTIONS = ST_28_EMOTIONS.map(e => e.key);
+const DEFAULT_STARTER_EMOTIONS = ['neutral', 'joy', 'amusement', 'desire', 'caring', 'surprise', 'anger', 'sadness'];
 const DEFAULT_EMOTIONS_STORAGE_KEY = 'lodge_lore_default_emotions';
 
 const getSavedDefaultEmotions = () => {
@@ -8146,7 +8446,7 @@ async function openServerLogsModal() {
                     <button type="button" class="menu_button lodge-lore-logs-pill" data-filter="errors">Errors / Warnings</button>
                 </div>
                 <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
-                    <label style="display:flex;align-items:center;gap:4px;cursor:pointer;" title="Emit per-turn [lodge-lore] diagnostics (persisted in MariaDB)">
+                    <label style="display:flex;align-items:center;gap:4px;cursor:pointer;" title="Emit per-turn [lodge-lore] diagnostics (persisted in database)">
                         <input id="lodge_lore_logs_debug" type="checkbox" checked />
                         <span>Verbose Turn Logs</span>
                     </label>
@@ -8335,7 +8635,7 @@ async function openTransferGroupsModal() {
                     <input id="ll_tx_search" type="text" class="text_pole" placeholder="Search chat, character, cast..." style="width:185px;" />
                 </div>
                 <div style="display:flex;gap:6px;align-items:center;">
-                    <button id="ll_tx_import_disk_btn" class="menu_button nexcore-action-btn nexcore-action-btn--secondary" type="button" title="Scan disk chats/*.jsonl for selected user and import missing ones into MariaDB">
+                    <button id="ll_tx_import_disk_btn" class="menu_button nexcore-action-btn nexcore-action-btn--secondary" type="button" title="Scan disk chats/*.jsonl for selected user and import missing ones into database">
                         <i class="fa-solid fa-file-import"></i> Scan &amp; Import Missing Disk Chats
                     </button>
                     <button id="ll_tx_refresh" class="menu_button nexcore-action-btn nexcore-action-btn--secondary" type="button"><i class="fa-solid fa-rotate"></i> Refresh</button>
@@ -9917,7 +10217,7 @@ async function openSpriteEngineModal(options = {}) {
             const data = await res.json();
             if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
             if (outfit) outfit.outfit_description = cleanedDesc;
-            toastr.success('Updated Wardrobe Preset in MariaDB.');
+            toastr.success('Updated Wardrobe Preset in database.');
         } catch (err) {
             toastr.error(`Wardrobe update failed: ${err.message}`);
         }
@@ -10246,7 +10546,11 @@ async function openSpriteEngineModal(options = {}) {
             const data = await res.json();
             if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
             await loadCharacterStatus(entityId, currentSetSlug);
-            toastr.success(`Loaded standard emotions (${data.added} added, ${data.totalEmotions} total).`);
+            const msgParts = [];
+            if (Number(data.added || 0) > 0) msgParts.push(`${data.added} added`);
+            if (Number(data.pruned || 0) > 0) msgParts.push(`${data.pruned} pending pruned`);
+            const detail = msgParts.length ? `${msgParts.join(', ')}, ` : '';
+            toastr.success(`Loaded standard emotions (${detail}${data.totalEmotions} total).`);
         } catch (err) {
             toastr.error(`Load emotions failed: ${err.message}`);
         }
@@ -12125,6 +12429,7 @@ function bindSettingsUI() {
                     : (j.host ? `${j.host}:${j.port || 3306}` : 'MariaDB');
                 $('#lodge_lore_status_dot').removeClass('offline');
                 $('#lodge_lore_status_label').text(`CONNECTED (${connTarget})`);
+                window.__nexcoreDevMode = Boolean(j?.devMode);
                 $('#nexcore_pool_badge').text(isSqlite ? 'SQLITE LIVE' : 'MARIADB LIVE').removeClass('offline');
             } else {
                 $('#lodge_lore_status_dot').addClass('offline');
@@ -12484,7 +12789,7 @@ function bindSettingsUI() {
     initLeftStageSpriteDrag();
 
     $('#lodge_lore_health_btn').on('click', async () => {
-        const $out = $('#lodge_lore_test_output').show().text('Checking MariaDB connection...');
+        const $out = $('#lodge_lore_test_output').show().text('Checking database connection...');
         try {
             const res = await fetch(`${API_BASE}/health`, {
                 headers: context.getRequestHeaders(),
@@ -12504,7 +12809,7 @@ function bindSettingsUI() {
         const $modal = $(`
             <div class="lodge-lore-modal">
                 <div class="lodge-lore-diag-bar">
-                    <span id="lodge_lore_tq_meta">Querying MariaDB...</span>
+                    <span id="lodge_lore_tq_meta">Querying database...</span>
                     <button id="lodge_lore_tq_copy" class="menu_button" type="button" disabled>
                         <i class="fa-solid fa-copy"></i> Copy Payload
                     </button>
@@ -12915,7 +13220,7 @@ async function openCharacterDossierModal(initialEntityId = null) {
                             <textarea id="lodge_dossier_ed_first" class="text_pole" rows="4"></textarea>
                         </label>
                         <div style="display:flex;justify-content:flex-end;gap:8px;padding-top:6px;">
-                            <button id="lodge_dossier_save_btn" class="menu_button nexcore-action-btn nexcore-action-btn--primary" type="button"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg> Save &amp; Sync to MariaDB + .png</button>
+                            <button id="lodge_dossier_save_btn" class="menu_button nexcore-action-btn nexcore-action-btn--primary" type="button"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg> Save &amp; Sync to Database + .png</button>
                         </div>
                     </div>
 
@@ -13487,7 +13792,7 @@ async function openCharacterDossierModal(initialEntityId = null) {
             });
             const data = await res.json();
             if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
-            toastr.success(`Saved dossier to MariaDB${data.pngSynced ? ' and synced .png across :8011/:8012' : ''}.`);
+            toastr.success(`Saved dossier to database${data.pngSynced ? ' and synced .png across :8011/:8012' : ''}.`);
             await loadDossier(selectedEntityId);
         } catch (err) {
             toastr.error(`Save failed: ${err.message}`);
@@ -14211,7 +14516,7 @@ jQuery(async () => {
             ? ctx.messageFormatting(preTagText, msg.name, msg.is_system, msg.is_user, idx)
             : escapeHtml(preTagText).replace(/\n/g, '<br>');
         if ($mesText.length > 0) {
-            const loadingPill = `<div class="nexcore-db-query-pill is-loading">${DB_PILL_SVG}<span>Querying MariaDB (${escapeHtml(parsed.action)})...</span></div>`;
+            const loadingPill = `<div class="nexcore-db-query-pill is-loading">${DB_PILL_SVG}<span>Querying database (${escapeHtml(parsed.action)})...</span></div>`;
             $mesText.html(formattedPre ? `${formattedPre}${loadingPill}` : loadingPill);
         }
 
@@ -14246,9 +14551,10 @@ jQuery(async () => {
             }
 
             pendingDirectorQueryResult =
-                `[DIRECTOR DATABASE RESULT — INTERNAL REFERENCE ONLY, DO NOT ECHO RAW TAGS OR TABLES IN NARRATIVE (${parsed.action})]\n` +
+                `[DIRECTOR DATABASE RESULT — ${parsed.action} SUCCEEDED (${Number(data.rowCount || 0)} rows)]\n` +
                 `${data.formattedText || 'No matching rows.'}\n` +
-                `[/DIRECTOR DATABASE RESULT]`;
+                `[/DIRECTOR DATABASE RESULT]\n` +
+                `[INSTRUCTION: The database query above has ALREADY completed. Do NOT emit another [[DB_QUERY]] tag. Immediately continue your response by presenting the full, exact diagnostic findings and numbers from the result above clearly to the user.]`;
             setTimeout(() => {
                 const liveCtx = SillyTavern.getContext();
                 if (typeof liveCtx?.generate === 'function') {
@@ -14949,7 +15255,7 @@ jQuery(async () => {
                 const rb = data.rolledBack || {};
                 const totalRolled = Number(rb.chatMessages || 0) + Number(rb.somaticHistory || 0) + Number(rb.loreFragments || 0);
                 if (!silent && typeof toastr !== 'undefined') {
-                    toastr.success(`Rewound MariaDB to #${targetIdx} (${rb.chatMessages || 0} msgs, ${rb.somaticHistory || 0} somatic, ${rb.loreFragments || 0} lore).`);
+                    toastr.success(`Rewound database to #${targetIdx} (${rb.chatMessages || 0} msgs, ${rb.somaticHistory || 0} somatic, ${rb.loreFragments || 0} lore).`);
                 } else if (silent && totalRolled > 0 && typeof toastr !== 'undefined') {
                     toastr.info(`Timeline synced: rolled back ${totalRolled} downstream DB record(s).`);
                 }
@@ -14966,7 +15272,7 @@ jQuery(async () => {
             const ctx = SillyTavern.getContext();
             const chatId = ctx?.getCurrentChatId?.() || ctx?.chatId || '';
             if (!chatId) {
-                if (typeof toastr !== 'undefined') toastr.warning('Open a chat first before rewinding MariaDB.');
+                if (typeof toastr !== 'undefined') toastr.warning('Open a chat first before rewinding database.');
                 return;
             }
             const chat = Array.isArray(ctx?.chat) ? ctx.chat : [];
@@ -14995,7 +15301,7 @@ jQuery(async () => {
                         <div class="nexcore-rewind-header">
                             <div class="nexcore-rewind-title-wrap">
                                 ${REWIND_SVG_16}
-                                <h3 id="nexcore_rewind_title">Rewind MariaDB Timeline</h3>
+                                <h3 id="nexcore_rewind_title">Rewind Database Timeline</h3>
                             </div>
                             <button type="button" id="nexcore_rewind_close" class="nexcore-rewind-close" title="Close (Esc)" aria-label="Close">&times;</button>
                         </div>
@@ -15056,7 +15362,7 @@ jQuery(async () => {
                     $warning.html(`${WARN_SVG_14}<span>All <b>chat_messages</b>, <b>character_somatic_history</b>, and turn-stamped <b>lore_fragments</b> for this chat will be rolled back.</span>`);
                 } else {
                     const downstreamCount = Math.max(0, lastIdx - parsed);
-                    $warning.html(`${WARN_SVG_14}<span>Downstream records after message <b>#${parsed}</b> (${downstreamCount} chat message${downstreamCount === 1 ? '' : 's'}, plus any <b>character_somatic_history</b> and turn-stamped <b>lore_fragments</b>) will be rolled back in MariaDB.</span>`);
+                    $warning.html(`${WARN_SVG_14}<span>Downstream records after message <b>#${parsed}</b> (${downstreamCount} chat message${downstreamCount === 1 ? '' : 's'}, plus any <b>character_somatic_history</b> and turn-stamped <b>lore_fragments</b>) will be rolled back in database.</span>`);
                 }
             };
 
@@ -15228,7 +15534,7 @@ jQuery(async () => {
                             </div>
 
                             <div class="nexcore-cfg-pane" data-pane="portability" style="display:none;">
-                                <div id="nc_cfg_db_health" class="nexcore-rewind-meta">Checking MariaDB pool health...</div>
+                                <div id="nc_cfg_db_health" class="nexcore-rewind-meta">Checking database pool health...</div>
                                 <div class="nexcore-action-group" style="flex-wrap:wrap;">
                                     <button type="button" id="nc_cfg_repair_schema" class="menu_button nexcore-action-btn nexcore-action-btn--secondary">Initialize / Repair Schema</button>
                                     <button type="button" id="nc_cfg_export_lorebook" class="menu_button nexcore-action-btn nexcore-action-btn--primary">Export Active Realm to ST Lorebook JSON</button>
@@ -15239,6 +15545,7 @@ jQuery(async () => {
                             </div>
                         </div>
                         <div class="nexcore-rewind-footer">
+                            <span id="nc_cfg_save_status" style="font-size:12px;color:var(--nc-text-muted);margin-right:auto;"></span>
                             <div class="nexcore-action-group">
                                 <button type="button" id="nc_cfg_cancel" class="menu_button nexcore-action-btn nexcore-action-btn--secondary">Cancel</button>
                                 <button type="button" id="nc_cfg_save" class="menu_button nexcore-action-btn nexcore-action-btn--primary">Save Config</button>
@@ -15251,8 +15558,8 @@ jQuery(async () => {
             appendTopLayerOverlay($overlay);
             fetch(`${API_BASE}/health`, { headers: context.getRequestHeaders() })
                 .then(r => r.json())
-                .then(h => $overlay.find('#nc_cfg_db_health').html(h?.ok ? `Driver: <b>${escapeHtml(h.driverLabel || h.driver || 'MariaDB 10.11')}</b> — <b>CONNECTED</b> (${escapeHtml(h.host)}${h.port ? ':' + h.port : ''} / ${escapeHtml(h.database)})` : 'Database: Offline'))
-                .catch(() => $overlay.find('#nc_cfg_db_health').text('MariaDB Pool: Offline'));
+                .then(h => $overlay.find('#nc_cfg_db_health').html(h?.ok ? `Driver: <b>${escapeHtml(h.driverLabel || h.driver || 'SQLite Local')}</b> — <b>CONNECTED</b> (${escapeHtml(h.host)}${h.port ? ':' + h.port : ''} / ${escapeHtml(h.database)})` : `Database (${escapeHtml(h?.driverLabel || h?.driver || 'SQLite')}): Offline`))
+                .catch(() => $overlay.find('#nc_cfg_db_health').text('Database: Offline (Server plugin not loaded)'));
 
             $overlay.on('click', '.nexcore-cfg-tab', function () {
                 const t = $(this).data('tab');
@@ -15474,6 +15781,8 @@ jQuery(async () => {
             $(document).on('keydown.nexcoreCfg', (e) => { if (e.key === 'Escape') closeCfg(); });
 
             $overlay.find('#nc_cfg_save').on('click', async () => {
+                const $saveStatus = $overlay.find('#nc_cfg_save_status');
+                $saveStatus.css('color', 'var(--nc-text-muted)').text('Saving...');
                 const payload = {
                     providerPreset: $overlay.find('#nc_cfg_provider').val(),
                     baseUrl: $overlay.find('#nc_cfg_baseurl').val().trim(),
@@ -15493,12 +15802,21 @@ jQuery(async () => {
                     offSiteZoneLabel: $overlay.find('#nc_cfg_offsite_zone').val().trim() || 'Off-Site / In Transit',
                     worldGenreNote: $overlay.find('#nc_cfg_genre_note').val().trim(),
                 };
-                const res = await fetch(`${API_BASE}/config`, {
-                    method: 'POST',
-                    headers: { ...context.getRequestHeaders(), 'Content-Type': 'application/json' },
-                    body: JSON.stringify(payload),
-                }).then(r => r.json());
-                if (res?.ok) {
+                try {
+                    const rawRes = await fetch(`${API_BASE}/config`, {
+                        method: 'POST',
+                        headers: { ...context.getRequestHeaders(), 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload),
+                    });
+                    const text = await rawRes.text();
+                    let res = null;
+                    try { res = JSON.parse(text); } catch { /* non-JSON */ }
+                    if (!rawRes.ok || !res?.ok) {
+                        const errMsg = res?.error || `HTTP ${rawRes.status} ${rawRes.statusText || ''}`.trim();
+                        $saveStatus.css('color', '#f87171').text(`Save failed: ${errMsg}`);
+                        if (typeof toastr !== 'undefined') toastr.error(`Failed to save config: ${errMsg}`);
+                        return;
+                    }
                     nexcoreRuntimeConfig = { ...nexcoreRuntimeConfig, ...res.config };
                     try {
                         const rData = await fetchRealms();
@@ -15508,10 +15826,13 @@ jQuery(async () => {
                             window.__nexcoreRefreshRosterModal();
                         }
                     } catch { /* ignore */ }
+                    $saveStatus.css('color', '#4ade80').text('Saved.');
                     if (typeof toastr !== 'undefined') toastr.success('Saved NexCore General Config.');
                     closeCfg();
-                } else if (typeof toastr !== 'undefined') {
-                    toastr.error(res?.error || 'Failed to save config.');
+                } catch (err) {
+                    const msg = err?.message || 'Network or plugin error';
+                    $saveStatus.css('color', '#f87171').text(`Save failed: ${msg}`);
+                    if (typeof toastr !== 'undefined') toastr.error(`Failed to save config: ${msg}`);
                 }
             });
         };
@@ -15675,14 +15996,17 @@ jQuery(async () => {
             clearTimeout(draftDebounceTimer);
             try {
                 localStorage.removeItem(getDraftStorageKey());
+                localStorage.removeItem('nexcore_draft_global');
             } catch { /* ignore */ }
         };
         const restorePromptDraft = () => {
             const ta = document.getElementById('send_textarea');
             if (!ta || String(ta.value || '').trim() !== '') return;
+            const key = getDraftStorageKey();
+            if (key === 'nexcore_draft_global') return;
             let saved = '';
             try {
-                saved = localStorage.getItem(getDraftStorageKey()) || '';
+                saved = localStorage.getItem(key) || '';
             } catch {
                 saved = '';
             }
@@ -15699,15 +16023,15 @@ jQuery(async () => {
             .on('input.nexcoreDraft', '#send_textarea', function () {
                 if (isRestoringDraft) return;
                 const val = String($(this).val() || '');
+                if (val.trim().length === 0) {
+                    clearPromptDraft();
+                    return;
+                }
                 const key = getDraftStorageKey();
                 clearTimeout(draftDebounceTimer);
                 draftDebounceTimer = setTimeout(() => {
                     try {
-                        if (val.trim().length > 0) {
-                            localStorage.setItem(key, val);
-                        } else {
-                            localStorage.removeItem(key);
-                        }
+                        localStorage.setItem(key, val);
                     } catch { /* ignore */ }
                 }, 250);
             });
@@ -15753,11 +16077,125 @@ jQuery(async () => {
                 syncActiveContextCharacters();
             });
         }
+
+        const promptScrubDeletedChat = async (rawChatName) => {
+            const cleanChat = String(rawChatName || '').trim().replace(/\.jsonl$/i, '');
+            if (!cleanChat) return;
+            const cleanKeyPart = cleanChat.replace(/[^a-zA-Z0-9._-]/g, '_');
+            const draftKey = cleanKeyPart ? `nexcore_draft_${cleanKeyPart}` : '';
+            let hasLocalDraft = false;
+            try {
+                hasLocalDraft = Boolean(draftKey && localStorage.getItem(draftKey));
+            } catch {
+                hasLocalDraft = false;
+            }
+
+            let preview = null;
+            try {
+                const res = await fetch(`${API_BASE}/chat/scrub-preview`, {
+                    method: 'POST',
+                    headers: { ...SillyTavern.getContext().getRequestHeaders(), 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ chat_id: cleanChat }),
+                });
+                const data = await res.json();
+                if (res.ok && data?.ok) preview = data;
+            } catch {
+                preview = null;
+            }
+
+            const totalDbCount = Number(preview?.totalCount || 0);
+            if (totalDbCount === 0 && !hasLocalDraft) return;
+
+            const c = preview?.counts || {};
+            $('#nexcore_chat_scrub_overlay').remove();
+            const $ov = $(`
+                <div id="nexcore_chat_scrub_overlay" class="nexcore-rewind-overlay" role="dialog" aria-modal="true" style="z-index:10050;">
+                    <div class="nexcore-rewind-modal" style="max-width:480px;">
+                        <div class="nexcore-rewind-header">
+                            <div class="nexcore-rewind-title-wrap">
+                                <h3>Scrub Chat from NexCore DB?</h3>
+                            </div>
+                            <button type="button" id="nc_scrub_close" class="nexcore-rewind-close" aria-label="Close">&times;</button>
+                        </div>
+                        <div class="nexcore-rewind-body" style="display:flex;flex-direction:column;gap:10px;">
+                            <div style="font-size:13px;color:var(--nc-text-muted);">
+                                Chat deleted in SillyTavern: <strong style="color:var(--nc-text);word-break:break-all;">${escapeHtml(cleanChat)}</strong>
+                            </div>
+                            <div style="padding:10px 12px;border:1px solid var(--nc-border);border-radius:8px;background:rgba(0,0,0,0.28);font-size:12.5px;line-height:1.55;">
+                                <div><strong>Chat-Scoped Records Found (${totalDbCount} DB rows${hasLocalDraft ? ' + 1 local draft' : ''}):</strong></div>
+                                <div>&bull; Chat Sessions: <strong>${Number(c.chatSessions || 0)}</strong></div>
+                                <div>&bull; Archived / Mirrored Messages: <strong>${Number(c.chatMessages || 0) + Number(c.chatArchive || 0)}</strong></div>
+                                <div>&bull; Somatic Telemetry Logs: <strong>${Number(c.somaticHistory || 0)}</strong></div>
+                                <div>&bull; Turn Undo Snapshots: <strong>${Number(c.turnSnapshots || 0)}</strong></div>
+                                <div>&bull; Chat-Stamped Lore / Memories: <strong>${Number(c.loreFragments || 0)}</strong></div>
+                                <div>&bull; Local Prompt Draft: <strong>${hasLocalDraft ? escapeHtml(draftKey) : 'None'}</strong></div>
+                            </div>
+                            <div style="font-size:12px;color:var(--nc-text-muted);">
+                                Realm-wide canon, character cards, wardrobes, spatial maps, and other chats will <strong>not</strong> be touched.
+                            </div>
+                            <div id="nc_scrub_status" style="font-size:12px;color:var(--nc-text-muted);min-height:16px;"></div>
+                        </div>
+                        <div class="nexcore-rewind-footer" style="justify-content:flex-end;gap:8px;">
+                            <button type="button" id="nc_scrub_keep" class="menu_button nexcore-action-btn nexcore-action-btn--primary">Keep DB Data</button>
+                            <button type="button" id="nc_scrub_confirm" class="menu_button nexcore-action-btn nexcore-action-btn--danger">Scrub from NexCore DB</button>
+                        </div>
+                    </div>
+                </div>
+            `);
+            appendTopLayerOverlay($ov);
+            const closeScrub = () => { $(document).off('keydown.ncChatScrub'); $ov.remove(); };
+            $ov.find('#nc_scrub_close, #nc_scrub_keep').on('click', closeScrub);
+            $ov.on('click', (e) => { if (e.target === $ov[0]) closeScrub(); });
+            $(document).on('keydown.ncChatScrub', (e) => { if (e.key === 'Escape') closeScrub(); });
+            setTimeout(() => $ov.find('#nc_scrub_keep').trigger('focus'), 30);
+
+            $ov.find('#nc_scrub_confirm').on('click', async function () {
+                const $btn = $(this);
+                $btn.prop('disabled', true).text('Scrubbing...');
+                $ov.find('#nc_scrub_keep').prop('disabled', true);
+                $ov.find('#nc_scrub_status').text('Removing chat-scoped records...');
+                try {
+                    let totalDeleted = 0;
+                    if (totalDbCount > 0) {
+                        const res = await fetch(`${API_BASE}/chat/scrub`, {
+                            method: 'POST',
+                            headers: { ...SillyTavern.getContext().getRequestHeaders(), 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ chat_id: cleanChat }),
+                        });
+                        const data = await res.json();
+                        if (!res.ok || !data?.ok) throw new Error(data?.error || `HTTP ${res.status}`);
+                        totalDeleted = Number(data.totalDeleted || 0);
+                    }
+                    if (draftKey) {
+                        try { localStorage.removeItem(draftKey); } catch { /* ignore */ }
+                    }
+                    if (typeof toastr !== 'undefined') {
+                        toastr.success(`Scrubbed ${totalDeleted} NexCore DB record(s)${hasLocalDraft ? ' and local draft' : ''} for "${cleanChat}".`);
+                    }
+                    closeScrub();
+                } catch (err) {
+                    $ov.find('#nc_scrub_status').text(`Scrub failed: ${err.message}`);
+                    $btn.prop('disabled', false).text('Scrub from NexCore DB');
+                    $ov.find('#nc_scrub_keep').prop('disabled', false);
+                }
+            });
+        };
+
+        if (context.eventTypes.CHAT_DELETED) {
+            context.eventSource.on(context.eventTypes.CHAT_DELETED, (chatName) => {
+                promptScrubDeletedChat(chatName);
+            });
+        }
+        if (context.eventTypes.GROUP_CHAT_DELETED) {
+            context.eventSource.on(context.eventTypes.GROUP_CHAT_DELETED, (chatId) => {
+                promptScrubDeletedChat(chatId);
+            });
+        }
     }
     // ==================== PHASE 8: SCENE CONTROL BAR, LOADOUTS, UNDO & CONTINUITY ====================
     const initPhase8SceneControl = () => {
         const RECT_KEY = 'nc_phase8_scene_bar_rect';
-        const defaultRect = { left: 260, top: 72, width: 390, height: 158, collapsed: false, visible: true };
+        const defaultRect = { left: 260, top: 72, width: 390, height: 158, collapsed: false, visible: false };
         const loadRect = () => {
             try {
                 const raw = localStorage.getItem(RECT_KEY);
@@ -16017,7 +16455,7 @@ jQuery(async () => {
                                 body: JSON.stringify({ realm_id: rid, conflicts: res.conflicts }),
                             }).then(r => r.json());
                             if (sr?.ok) {
-                                toastr.success(`Synced ${sr.synced} continuity update(s) to MariaDB.`);
+                                toastr.success(`Synced ${sr.synced} continuity update(s) to database.`);
                                 $banner.remove();
                                 refreshPhase8State();
                             }

@@ -17,6 +17,7 @@ import { ingestLegacyChats } from './ingest-legacy-chats.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 dotenv.config({ path: path.join(__dirname, '.env') });
+const IS_DEV_MODE = String(process.env.NEXCORE_DEV_MODE || '').toLowerCase() === 'true';
 
 let mountNexcoreDebugSuite = null;
 try {
@@ -436,29 +437,29 @@ let loreSettingsInitPromise = null;
     let sprint83SchemaPromise = null;
     const NEXCORE_GUIDE_FRAGMENTS = [
         {
-            title: 'NexCore Guide: Dual-Instance Roles & Cookie Isolation',
-            trigger_keys: ['ports', '8011', '8012', '8013', 'cookie', 'isolation', 'director'],
-            content: 'NexCore runs across 3 isolated SillyTavern ports: :8011 (Active RP, sillytavern_lore), :8012 (Director\'s Booth, sillytavern_lore), and :8013 (Dev Sandbox, sillytavern_dev). Keep :8011 and :8012 on separate hostnames/cookies (e.g. lodge vs director) so session cookies never collide. Never mix test data into sillytavern_lore.',
+            title: 'NexCore Guide: Multi-Tab & Session Isolation',
+            trigger_keys: ['session', 'cookie', 'isolation', 'director', 'tabs', 'realms'],
+            content: 'Keep active roleplay and OOC/Director_Booth planning in separate SillyTavern chats or browser tabs/hostnames so session cookies and active realm selections never collide. Never mix OOC or test notes into your primary story realm.',
         },
         {
             title: 'NexCore Guide: Architecture & Multi-Realm Isolation',
             trigger_keys: ['nexcore', 'architecture', 'realm', 'isolation', 'guide', 'is_system'],
-            content: 'NexCore isolates story campaigns by realm_id in MariaDB. Story realms have is_system = 0, while NexCore Guide has is_system = 1 so system documentation never leaks into story realm selectors or RP prompts. GET /api/plugins/nexcore/realms excludes is_system = 1 by default unless ?include_system=1 is passed.',
+            content: 'NexCore isolates story campaigns by realm_id in the database. Story realms have is_system = 0, while NexCore Guide has is_system = 1 so system documentation never leaks into story realm selectors or RP prompts. GET /api/plugins/nexcore/realms excludes is_system = 1 by default unless ?include_system=1 is passed.',
         },
         {
             title: 'NexCore Guide: 3-Tier RAG, Realm Firewall & Auto-Distill',
             trigger_keys: ['rag', 'tier', 'firewall', 'director_booth', 'distill', 'auto-distill'],
-            content: 'Prompt assembly uses 3 tiers: Tier 1 (Live Roster, Environment, Room Props, Attire, Witnessed Fog-of-War), Tier 2 (Matched Knowledge Base / Lorebook triggers), Tier 3 (Semantic/Archive recall). Director_Booth is firewalled from active RP realms. Auto-Distill extracts post-turn location, attire, status, and memory deltas respecting locked_fields_json.',
+            content: 'Prompt assembly uses 3 tiers: Tier 1 (Live Roster, Environment, Room Props, Attire, Witnessed Fog-of-War), Tier 2 (Matched World Ledger (WL) / Lorebook triggers), Tier 3 (Semantic/Archive recall). Director_Booth is firewalled from active RP realms. Auto-Distill extracts post-turn location, attire, status, and memory deltas respecting locked_fields_json.',
         },
         {
             title: 'NexCore Guide: Wardrobe & Boutique 8-Slot System',
-            trigger_keys: ['wardrobe', 'boutique', 'slots', 'intimates', 'outerwear', 'dress'],
-            content: 'Boutique Outfit Builder manages 8 garment slots: Outerwear, Dress / Full Set, Top, Bottom, Footwear, Accessory 1, Accessory 2, and Intimates (Undergarments). Selecting Dress / Full Set mutually excludes Top and Bottom. Outerwear closure rules (Closed vs Unzipped/Open) deterministically conceal or reveal inner layers in RP prompts.',
+            trigger_keys: ['wardrobe', 'boutique', 'outfit', 'outfits', 'create', 'first outfit', 'starter', 'saved outfits', 'add new outfit', 'slots', 'intimates', 'outerwear', 'dress'],
+            content: 'To create an outfit in Wardrobe / Boutique:\n- Open Extensions (stacked-blocks icon) -> NexCore -> General Tools -> Wardrobe / Boutique.\n- On the Saved Outfits tab, select your character from the All Characters dropdown.\n- Fastest (Recommended): Click Generate Starter Wardrobes to auto-generate 3 starter outfits for the selected character (or any character missing a wardrobe).\n- Manual: Expand Add New Outfit to create a custom outfit manually.\nThe Boutique Outfit Builder tab also manages 8 garment slots: Outerwear, Dress / Full Set, Top, Bottom, Footwear, Accessory 1, Acc 2, and Intimates (Undergarments). Selecting Dress / Full Set mutually excludes Top and Bottom. Outerwear closure rules (Closed vs Unzipped/Open) deterministically conceal or reveal inner layers in RP prompts.',
         },
         {
             title: 'NexCore Guide: Troubleshooting Wardrobe & Sprite Linking (diagnose_wardrobe)',
             trigger_keys: ['diagnose_wardrobe', 'outfit', 'attire', 'missing', 'sprites', 'troubleshoot'],
-            content: 'If a character\'s outfit is not applying or sprites are not swapping: run diagnose_wardrobe for that character. Check for NO_OUTFITS (save an outfit in Boutique), NO_DEFAULT_OUTFIT, ATTIRE_STATE_MISSING (click Equip), REALM_MISMATCH (outfit realm_id vs home_realm_id), or SPRITE_SET_UNLINKED (link wardrobe_id in Sprite Studio).',
+            content: 'If a character\'s outfit is not applying or sprites are not swapping: run diagnose_wardrobe for that character. Check for NO_OUTFITS (save an outfit in Boutique), NO_DEFAULT_OUTFIT, ATTIRE_STATE_MISSING (click Equip), REALM_MISMATCH (outfit realm_id vs home_realm_id), or SPRITE_SET_UNLINKED (link wardrobe_id in General Tools -> Sprites).',
         },
         {
             title: 'NexCore Guide: 2D Spatial Map, Hierarchy & Z-Floors',
@@ -467,8 +468,8 @@ let loreSettingsInitPromise = null;
         },
         {
             title: 'NexCore Guide: Spatial Backdrops & Visual Gallery Picker',
-            trigger_keys: ['backdrop', 'gallery', 'shared_spatial_img', 'map_bg_url', 'scale'],
-            content: 'Floor backdrops persist per (realm_id, parent_id, pos_z) in spatial_backdrops. Use Gallery beside Map Backdrop URL or Room Image URL to pick renders from /img/spatial/ (symlinked to shared_spatial_img). Backdrops auto-fit the viewport and support Opacity + Size (25%-200%) sliders persisted per view.',
+            trigger_keys: ['backdrop', 'gallery', 'spatial', 'map_bg_url', 'scale'],
+            content: 'Floor backdrops persist per (realm_id, parent_id, pos_z) in spatial_backdrops. Use Gallery beside Map Backdrop URL or Room Image URL to pick renders from your shared spatial image library. Backdrops auto-fit the viewport and support Opacity + Size (25%-200%) sliders persisted per view.',
         },
         {
             title: 'NexCore Guide: Persistent World Objects, Prop Seeder, Edges & Triggers',
@@ -476,24 +477,24 @@ let loreSettingsInitPromise = null;
             content: 'Room props live in world_objects and track { is_locked, is_open, is_lit }. Use Seed Props in RP Roster (or POST /objects/seed-by-category) to idempotently populate category-grounded furniture/fixtures from lore and spatial renders. Spatial Edges define doors/sight-lines/acoustic bleed; Zone Triggers fire location-based events.',
         },
         {
-            title: 'NexCore Guide: Sprite Studio v2, Multi-Set Packs & 28 Emotions',
-            trigger_keys: ['sprite studio', 'emotions', '28', 'framing', 'anchor', 'pack'],
-            content: 'Sprite Studio v2 organizes expressions into character_sprite_sets (optionally linked to wardrobe_id) across all 28 standard SillyTavern emotions plus custom emotions. Supports framing presets (waist_up, portrait, full_body), anchor lock, and importing existing ST character sprite folders.',
+            title: 'NexCore Guide: Sprites, Core 8 & 28 Emotions',
+            trigger_keys: ['sprites', 'emotions', 'core 8', '28', 'anchor', 'neutral', 'default slots', 'load starter'],
+            content: 'To generate sprites for a character: open Extensions (stacked-blocks icon) -> NexCore -> General Tools -> Sprites. Select your character from the Character: dropdown and leave Sprite Set: on Default Set. Click "Default Slots" to choose your desired sprites (including the Core 8 Standard option: neutral, joy, amusement, desire, caring, surprise, anger, sadness), then click "Load Starter Emotion Slots" to apply or prune pending extras. Step 1: Click "Generate Anchor Only (Neutral)" to test and confirm the neutral sprite looks right first. Step 2: Once satisfied, click "Resume / Generate Missing" to finish the remaining slots. Use "Import from ST Folder" to pull existing expression PNGs, "+ Add Missing Standard Emotions" to expand from 8 -> 28 later, and the "Framing & Camera Preset" dropdown to tune framing. Changing outfits in Wardrobe / Boutique automatically swaps linked sprite sets.',
         },
         {
             title: 'NexCore Guide: Character Dossier & Somatic Biometrics',
             trigger_keys: ['dossier', 'somatic', 'biometrics', 'character_somatic_history', 'locks'],
-            content: 'Character Dossier is the single source of truth for per-character bio, realm assignments, wardrobe, 2-layer location (canonical zone + transient sub-spot), per-field locks (locked_fields_json), and live somatic biometrics.',
+            content: 'Character Dossier (with 4 tabs: Somatic Telemetry, Profile & Card Editor, Wardrobe & Location, and Canon Beats) is the single source of truth for per-character bio, realm assignments, wardrobe, 2-layer location (canonical zone + transient sub-spot), per-field locks (locked_fields_json), and live somatic biometrics.',
         },
         {
             title: 'NexCore Guide: Timeline Rewind & Chat Archive',
             trigger_keys: ['rewind', 'timeline', 'archive', 'fulltext', 'chat_archive'],
-            content: 'Use Rewind DB in Admin Tools to roll back MariaDB state to a specific message index via the native dark Rewind modal. Archive searches FULLTEXT-indexed historical messages in chat_archive / chat_sessions without bloating active context.',
+            content: 'Use Rewind DB in Admin Tools to roll back database state to a specific message index via the native dark Rewind modal. Archive searches FULLTEXT-indexed historical messages in chat_archive / chat_sessions without bloating active context.',
         },
         {
-            title: 'NexCore Guide: Knowledge Base, Entry Types & Trigger Keys',
-            trigger_keys: ['knowledge base', 'entry_type', 'trigger keys', 'dedupe', 'umbrella'],
-            content: 'Knowledge Base entries use typed classifications (world_lore, location, character_lore, wardrobe, character_memory, directive, canon_beat). Trigger keys activate entries by keyword unless is_constant = 1. Creating a child room node from an umbrella lore block automatically extracts and prefills that room\'s description.',
+            title: 'NexCore Guide: World Ledger (WL), Entry Types & Trigger Keys',
+            trigger_keys: ['world ledger', 'knowledge base', 'entry_type', 'trigger keys', 'dedupe', 'umbrella'],
+            content: 'World Ledger (WL) entries use typed classifications (world_lore, location, character_lore, wardrobe, character_memory, directive, canon_beat). Trigger keys activate entries by keyword unless is_constant = 1. Creating a child room node from an umbrella lore block automatically extracts and prefills that room\'s description.',
         },
         {
             title: 'NexCore Guide: General Config, Token Audit & Lorebook Export',
@@ -516,15 +517,15 @@ let loreSettingsInitPromise = null;
         {
             topic: 'setup',
             title: 'Tutorial 1: Setup, Realms & Getting Started',
-            trigger_keys: ['tutorial', 'setup', 'realms', 'ports', 'sync', 'getting started'],
+            trigger_keys: ['tutorial', 'setup', 'realms', 'ports', 'sync', 'getting started', 'worlds'],
             content: [
-                'STEP 1  -  Check Your AI & World Settings\n- Where to go: Open the Extensions drawer (top puzzle-piece icon) -> NexCore -> Admin Tools -> click "General Config".\n- What it does: Chooses which AI model handles background tasks (like updating character locations/outfits) and sets your Default World Name.\n- What "Good" looks like: Your preferred provider is selected and the top NexCore banner shows your world name + a green CONNECTED badge.\n- Quick Tip: If you leave the API key blank in General Config, NexCore automatically falls back to your SillyTavern secrets or server .env.',
+                'STEP 1  -  Check Your AI & World Settings\n- Where to go: Open the Extensions drawer (stacked-blocks icon in the top SillyTavern bar) -> NexCore -> Admin Tools -> click "General Config".\n- What it does: Chooses which AI model handles background tasks (like updating character locations/outfits) and sets your Default World / Realm Name.\n- What "Good" looks like: Your preferred provider is selected and the top NexCore banner shows your world name + a green SQLITE LIVE / CONNECTED badge.\n- Quick Tip: On a fresh install, All Realms (1) contains only Holly\'s NexCore Guide system realm; Default World (0), Director_Booth (OOC) (0), and All Realms (Global) (0) start empty. If you leave the API key blank in General Config, NexCore automatically falls back to your SillyTavern secrets or server .env.',
 
-                'STEP 2  -  Register Your SillyTavern Characters in NexCore\n- Where to go: Extensions drawer -> NexCore -> Admin Tools -> click "Sync ST Chars".\n- What it does: Scans your SillyTavern character cards and registers them in NexCore\'s database so they can wear outfits, move between rooms, and hold memories.\n- What "Good" looks like: A toast reports synced characters, and every character appears when you open "RP Roster".\n- Quick Tip: Run "Sync ST Chars" any time you import a brand-new character PNG into SillyTavern.',
+                'STEP 2  -  Register Your SillyTavern Characters in NexCore\n- Where to go: Extensions drawer (stacked-blocks icon) -> NexCore -> Admin Tools -> click "Sync ST Chars".\n- What it does: Scans your SillyTavern character cards and registers them in NexCore\'s database so they can wear outfits, move between rooms, and hold memories.\n- What "Good" looks like: A toast reports synced characters, and every character appears when you open "RP Roster".\n- Quick Tip: Run "Sync ST Chars" any time you import a brand-new character PNG into SillyTavern.',
 
-                'STEP 3  -  Organize Your Story Worlds (Realms)\n- Where to go: General Tools -> click "RP Roster" -> use the top realm tabs or "+ New Realm" / "Rename Realm".\n- What it does: Keeps different stories/settings completely separate so characters and lore from one story never mix into another.\n- What "Good" looks like: Each character shows the right Realm/World in the RP Roster table, and you see your story realm name in the top drawer pill.\n- Quick Tip: Keep active roleplay and OOC/planning chats in separate realms or browser tabs so session cookies never collide.',
+                'STEP 3  -  Understand Worlds vs. Realms & Organize Your Story\n- Where to go: General Tools -> click "RP Roster" -> use the top realm tabs or "+ New Realm" / "Rename Realm".\n- Worlds vs. Realms: A World is the top-level container, and Realms are the individual spaces or settings that live inside it. Every World functions as a Realm on its own, though a single Realm isn\'t necessarily a World by itself.\n  * 1-to-1: One World made up of a single Realm (great for a standalone story).\n  * 1-to-Many: One World containing multiple Realms (e.g., separate regions, estates, or arcs sharing the same universe).\n  * Note: A Realm can only belong to one World — you cannot assign a single Realm to multiple Worlds.\n- Quick Outfit Setup: Open Extensions (stacked-blocks icon) -> NexCore -> General Tools -> Wardrobe / Boutique. On the Saved Outfits tab, select your character from the All Characters dropdown, then click "Generate Starter Wardrobes" (Fastest / Recommended — auto-generates 3 starter outfits) or expand "Add New Outfit" (Manual).\n- What "Good" looks like: Each character shows the right Realm/World in the RP Roster table, and you see your story realm name in the top drawer pill.\n- Quick Tip: Keep active roleplay and OOC/planning chats in separate realms or browser tabs so session cookies never collide.',
 
-                'STEP 4  -  Verify Everything Is Healthy\n- Where to go: General Tools -> click "Concierge (Holly)" -> click "Diagnose Realms".\n- What it does: Checks live database counts across every realm and flags any unassigned characters.\n- What "Good" looks like: "unassigned characters=0" (or only intentional global helpers) and your active realms show their expected character and lore counts.\n- Quick Tip: If a character shows under the wrong realm, open their "Character Dossier" -> set "Home Estate / Realm" -> click "Save".',
+                'STEP 4  -  Verify Everything Is Healthy\n- Where to go: General Tools -> click "Concierge (Holly)" -> click "Diagnose Realms".\n- What it does: Checks live database counts across every realm and flags any unassigned characters.\n- What "Good" looks like: "unassigned characters=0" (or only intentional global helpers) and your active realms show their expected character and lore counts.\n- Quick Tip: If a character shows under the wrong realm, open their "Character Dossier" -> set "Home Estate / Realm" -> click "Save State".',
             ].join('\n\n'),
         },
         {
@@ -532,29 +533,29 @@ let loreSettingsInitPromise = null;
             title: 'Tutorial 2: How NexCore Thinks (3-Tier Memory, Firewall & Token Budget)',
             trigger_keys: ['tutorial', 'architecture', 'rag', 'firewall', 'distill', 'token'],
             content: [
-                'STEP 1  -  Understand the 3 Layers of Context NexCore Sends to the AI\n- Where to go: No click needed  -  this happens automatically every turn, and you can inspect it via Admin Tools -> "Token Audit".\n- What it does: Tier 1 injects live facts (who is in the room, what they are wearing, weather/time, room props). Tier 2 injects matching Knowledge Base entries (lore & memories). Tier 3 pulls deeper historical chat recall.\n- What "Good" looks like: Characters naturally remember their current outfit, room, and recent events without you pasting walls of text.\n- Quick Tip: If responses feel slow or hit context limits, open "Token Audit" to see which section is using the most tokens.',
+                'STEP 1  -  Understand the 3 Layers of Context NexCore Sends to the AI\n- Where to go: No click needed  -  this happens automatically every turn, and you can inspect it via Admin Tools -> "Token Audit".\n- What it does: Tier 1 injects live facts (who is in the room, what they are wearing, weather/time, room props). Tier 2 injects matching World Ledger (WL) entries (lore & memories). Tier 3 pulls deeper historical chat recall.\n- What "Good" looks like: Characters naturally remember their current outfit, room, and recent events without you pasting walls of text.\n- Quick Tip: If responses feel slow or hit context limits, open "Token Audit" to see which section is using the most tokens.',
 
                 'STEP 2  -  Keep Out-of-Character (OOC) Planning Separate (Realm Firewall)\n- Where to go: Top of the NexCore drawer -> Active Realm dropdown (use "Director_Booth" for OOC planning, or your story realm for RP).\n- What it does: Blocks OOC notes, system guides, and brainstorming from leaking into your in-character roleplay prompts.\n- What "Good" looks like: Story characters only see their own realm\'s lore, while Holly (Concierge) can search across all realms when you ask her.\n- Quick Tip: Never put canon story facts inside Director_Booth if you want story characters to know them automatically.',
 
                 'STEP 3  -  Let Auto-Distill Track Story Changes Automatically\n- Where to go: Admin Tools -> "General Config" (ensure Auto-Distill is enabled) or click "Distill" in General Tools manually.\n- What it does: After each turn, a lightweight background AI reads what happened and updates character locations, outfits, and new memories.\n- What "Good" looks like: When a character walks into a new room or takes off a jacket, RP Roster and Dossier update on their own.\n- Quick Tip: To stop Auto-Distill from changing a specific field (like a character\'s permanent home or outfit), click the lock icon next to that field in RP Roster or Dossier.',
 
-                'STEP 4  -  Back Up or Move a World with Lorebook Export / Import\n- Where to go: Admin Tools -> "General Config" -> "Export Active Realm to ST Lorebook JSON" or "Import ST Lorebook JSON".\n- What it does: Saves or loads an entire realm\'s locations, characters, props, and lore - preserving 2D map (X, Y, Z) positions and parent/child room links.\n- What "Good" looks like: Importing a JSON reports the exact number of imported entries and linked parent rooms.\n- Quick Tip: Non-spatial entries like "Weather" or "Style Guide" are automatically kept off the 2D map on import.',
+                'STEP 4  -  Back Up or Move a World with Lorebook Export / Import\n- Where to go: Admin Tools -> "General Config" -> "Database & Portability" tab -> "Export Active Realm to ST Lorebook JSON" or "Import ST Lorebook JSON" (or use Admin Tools -> "Export Lorebook" directly).\n- What it does: Saves or loads an entire realm\'s locations, characters, props, and lore - preserving 2D map (X, Y, Z) positions and parent/child room links.\n- What "Good" looks like: Importing a JSON reports the exact number of imported entries and linked parent rooms.\n- Quick Tip: Non-spatial entries like "Weather" or "Style Guide" are automatically kept off the 2D map on import.',
             ].join('\n\n'),
         },
         {
             topic: 'wardrobe',
             title: 'Tutorial 3: Wardrobe, 8-Slot Boutique & Fixing Outfit Issues',
-            trigger_keys: ['tutorial', 'wardrobe', 'boutique', 'outfit', 'intimates', 'attire'],
+            trigger_keys: ['tutorial', 'wardrobe', 'boutique', 'outfit', 'outfits', 'create', 'first outfit', 'starter', 'intimates', 'attire'],
             content: [
-                'STEP 1  -  Open the Boutique Outfit Builder\n- Where to go: Extensions drawer -> NexCore -> General Tools -> click "Wardrobe / Boutique", then switch to the "Boutique Outfit Builder" tab.\n- What it does: Lets you dress any character piece-by-piece from the catalog or type your own custom items.\n- What "Good" looks like: Your target character is selected in the top-left character dropdown.\n- Quick Tip: Leave the dropdown on "Shared / All Characters" if you want to create an outfit anyone can wear.',
+                'STEP 1  -  Create Your Character\'s First Outfit (Direct Path)\n- Where to go: Open Extensions (stacked-blocks icon) -> NexCore -> General Tools -> Wardrobe / Boutique.\n- On the Saved Outfits tab, select your character from the All Characters dropdown.\n- Fastest (Recommended): Click "Generate Starter Wardrobes" to auto-generate 3 starter outfits for the selected character (or any character missing a wardrobe).\n- Manual: Expand "Add New Outfit" to create a custom outfit manually.\n- What "Good" looks like: Your character\'s outfits appear immediately under "Saved Outfits" with Equip / Set Default controls.\n- Quick Tip: You do NOT need to go through RP Roster or Character Dossier to create outfits — go straight to General Tools -> "Wardrobe / Boutique".',
 
                 'STEP 2  -  Fill Any of the 8 Garment Slots\n- Where to go: Inside "Boutique Outfit Builder", pick items for Outerwear, Dress / Full Set, Top, Bottom, Footwear, Accessory 1, Acc 2, and Intimates.\n- What it does: Tracks each layer separately so the AI knows what is worn underneath a coat or dress. Choosing "Dress / Full Set" automatically clears Top & Bottom so layers don\'t clash.\n- What "Good" looks like: The live preview at the bottom shows your assembled outfit cleanly.\n- Quick Tip: Use the Brand, Colour, Keyword, or Shuffle controls on any slot row to browse the catalog fast.',
 
-                'STEP 3  -  Optional Feel Tags, AI Polish & Save\n- Where to go: Below the slots, optionally pick "Closure / Access" and "Movement / Feel", enter an Outfit Name, then click "Polish with AI" and/or "Save to Wardrobe".\n- What it does: "Polish with AI" turns your slot list into a concise, sensory-rich description; "Save to Wardrobe" stores both the description and individual slots in MariaDB.\n- What "Good" looks like: A confirmation toast appears and the outfit shows up under the "Saved Outfits" tab.\n- Quick Tip: Click "Equip Immediately" (or click "Equip" in Saved Outfits) to put the outfit on the character right now.',
+                'STEP 3  -  Optional Feel Tags, AI Polish & Save\n- Where to go: Below the slots, optionally pick "Closure / Access" and "Movement / Feel", enter an Outfit Name, then click "Polish with AI" and/or "Save to Wardrobe".\n- What it does: "Polish with AI" turns your slot list into a concise, sensory-rich description; "Save to Wardrobe" stores both the description and individual slots (Outerwear, Dress / Full Set, Top, Bottom, Footwear, Accessory 1, Acc 2, Intimates) in the database.\n- What "Good" looks like: A confirmation toast appears and the outfit shows up under the "Saved Outfits" tab.\n- Quick Tip: Click "Equip Immediately" (or click "Equip" in Saved Outfits) to put the outfit on the character right now.',
 
                 'STEP 4  -  Live Layer States (Closed vs. Unzipped / Concealed)\n- Where to go: Open "Character Dossier" -> "Wardrobe & Location" tab (or click the shirt icon in RP Roster).\n- What it does: Lets you toggle Outerwear closure (Closed / Unzipped / Removed) or garment condition (Disheveled, Damp / Wet). When a coat is Closed, inner layers are marked concealed; unzipping it reveals them automatically.\n- What "Good" looks like: The compiled "[Current Attire]" preview updates immediately when you toggle a slot.\n- Quick Tip: You don\'t have to edit prompts by hand - just toggle the slot state.',
 
-                'STEP 5  -  Troubleshoot Missing Outfits or Sprite Swaps\n- Where to go: General Tools -> "Concierge (Holly)" -> type the character\'s name -> click "Diagnose Wardrobe".\n- What it does: Inspects MariaDB for that character\'s saved outfits, active attire state, realm match, and linked sprite sets.\n- What "Good" looks like: Status shows [HEALTHY] with Outfits >= 1 and AttireState set.\n- Quick Tip: If it flags NO_OUTFITS (save one in Boutique), ATTIRE_STATE_MISSING (click Equip), or SPRITE_SET_UNLINKED (link the outfit in Sprite Studio), follow that exact fix.',
+                'STEP 5  -  Troubleshoot Missing Outfits or Sprite Swaps\n- Where to go: General Tools -> "Concierge (Holly)" -> type the character\'s name -> click "Diagnose Wardrobe".\n- What it does: Inspects the database for that character\'s saved outfits, active attire state, realm match, and outfit/emotion-linked sprite sets.\n- What "Good" looks like: Status shows [HEALTHY] with Outfits >= 1 and AttireState set.\n- Quick Tip: If it flags NO_OUTFITS (save one in Boutique), ATTIRE_STATE_MISSING (click Equip), or SPRITE_SET_UNLINKED (link the outfit in General Tools -> "Sprites"), follow that exact fix.',
             ].join('\n\n'),
         },
         {
@@ -564,7 +565,7 @@ let loreSettingsInitPromise = null;
             content: [
                 'STEP 1  -  Open the 2D Spatial Map\n- Where to go: General Tools -> "RP Roster" -> click the "Locations, Realms & World State" tab -> click "Spatial Map".\n- What it does: Opens the interactive 2D grid showing your realm\'s buildings, regions, rooms, sight-lines, and live character pins.\n- What "Good" looks like: You see your realm selected at the top-left and location cards placed on the grid.\n- Quick Tip: Scroll your mouse wheel to zoom in/out, and drag empty grid space to pan around.',
 
-                'STEP 2  -  Position Rooms, Switch Floors & Drill Into Buildings\n- Where to go: Inside the Spatial Map, drag any node card to move its (X, Y) position, click "Floor Z" pills (Z=0, Z=1, Z=-1) for multi-story floors, or double-click a container node (labeled "+N sub").\n- What it does: Saves exact (X, Y, Z) coordinates to MariaDB immediately and lets you drill down from a world overview into a building\'s interior floorplan.\n- What "Good" looks like: The top badge flashes "Saved (X, Y)", and "Up Level" / breadcrumbs let you step back out anytime.\n- Quick Tip: Click empty grid space to plot a brand-new room right at those exact coordinates.',
+                'STEP 2  -  Position Rooms, Switch Floors & Drill Into Buildings\n- Where to go: Inside the Spatial Map, drag any node card to move its (X, Y) position, click "Floor Z" pills (Z=0, Z=1, Z=-1) for multi-story floors, or double-click a container node (labeled "+N sub").\n- What it does: Saves exact (X, Y, Z) coordinates to the database immediately and lets you drill down from a world overview into a building\'s interior floorplan.\n- What "Good" looks like: The top badge flashes "Saved (X, Y)", and "Up Level" / breadcrumbs let you step back out anytime.\n- Quick Tip: Click empty grid space to plot a brand-new room right at those exact coordinates.',
 
                 'STEP 3  -  Attach a Map Backdrop or Room Visual\n- Where to go: Top bar of Spatial Map -> click "Gallery" next to "Map Backdrop URL" (or select a node and click "Gallery" in the right-hand Spatial Inspector).\n- What it does: Lets you pick an aerial map, floorplan, or room render from your shared spatial image library, then adjust Opacity and Size (25%-200%) and click "Save Backdrop".\n- What "Good" looks like: The backdrop fits the viewport cleanly behind your room nodes and persists across reloads.\n- Quick Tip: Every floor (realm + parent building + Z level) remembers its own separate backdrop.',
 
@@ -578,7 +579,7 @@ let loreSettingsInitPromise = null;
             title: 'Tutorial 5: Room Props, Category Seeder, Doors & Zone Triggers',
             trigger_keys: ['tutorial', 'props', 'world_objects', 'seed props', 'edges', 'triggers'],
             content: [
-                'STEP 1  -  View & Manage Room Props\n- Where to go: General Tools -> "RP Roster" -> "Locations, Realms & World State" tab -> scroll to "Room Props & Persistent Objects".\n- What it does: Lists persistent furniture, fixtures, containers, and props stored in MariaDB for your active realm (e.g., fireplaces, beds, locked cabinets).\n- What "Good" looks like: A count line ("Showing N persistent prop(s) in this realm") and scrollable prop pills appear.\n- Quick Tip: Hover over any prop pill to see its description, or click - -  to remove it.',
+                'STEP 1  -  View & Manage Room Props\n- Where to go: General Tools -> "RP Roster" -> "Locations, Realms & World State" tab -> scroll to "Room Props & Persistent Objects".\n- What it does: Lists persistent furniture, fixtures, containers, and props stored in the database for your active realm (e.g., fireplaces, beds, locked cabinets).\n- What "Good" looks like: A count line ("Showing N persistent prop(s) in this realm") and scrollable prop pills appear.\n- Quick Tip: Hover over any prop pill to see its description, or click - -  to remove it.',
 
                 'STEP 2  -  Auto-Seed Props with "Seed Props"\n- Where to go: In "Room Props & Persistent Objects", click "Seed Props" next to "+ Add Prop".\n- What it does: Scans each room\'s name, lore description, and spatial render to preview category-appropriate props (e.g., soaking tubs in spas, beds in suites, docks by lakes) and asks for confirmation before inserting.\n- What "Good" looks like: Only matching rooms receive props, and existing props are never duplicated or overwritten.\n- Quick Tip: You can also add custom one-off props anytime using the Room dropdown, Name, Type, Locked checkbox, and "+ Add Prop".',
 
@@ -589,16 +590,16 @@ let loreSettingsInitPromise = null;
         },
         {
             topic: 'sprites',
-            title: 'Tutorial 6: Sprite Studio v2, 28 Emotions & Outfit Linking',
-            trigger_keys: ['tutorial', 'sprites', 'sprite studio', 'emotions', 'framing', 'pack'],
+            title: 'Tutorial 6: Sprites, Core 8 & Outfit Linking',
+            trigger_keys: ['tutorial', 'sprites', 'emotions', 'core 8', 'anchor', 'neutral', 'default slots', 'load starter'],
             content: [
-                'STEP 1  -  Open Sprite Studio v2\n- Where to go: General Tools -> click "Sprites" (or click the "Sprites" button on any character row in RP Roster).\n- What it does: Opens the expression manager for your characters across realms.\n- What "Good" looks like: Your realm and character are selected and you see the emotion grid.\n- Quick Tip: Use the realm selector inside Sprite Studio to switch between worlds without leaving the modal.',
+                'STEP 1  -  Open Sprites & Pick Your Character & Default Slots\n- Where to go: Extensions (stacked-blocks icon) -> NexCore -> General Tools -> click "Sprites".\n- What it does: Select your character from the "Character:" dropdown and leave "Sprite Set:" on "Default Set". Click "Default Slots" to choose your desired sprites (including the "Core 8 Standard" option: neutral, joy, amusement, desire, caring, surprise, anger, sadness), then click "Load Starter Emotion Slots" to apply them and prune any pending extras.\n- Reassurance for beginners: You can safely ignore advanced controls (edge cleanup, batch delay, seed) for your first set.\n- What "Good" looks like: Your character is selected and the 8 Core starter slots appear.',
 
-                'STEP 2  -  Import Existing Sprites or Scaffold All 28 Emotions\n- Where to go: Inside Sprite Studio, click "Import Existing ST Character Sprites" (to pull in your existing SillyTavern expression PNGs) or "+ Add Missing Standard Emotions".\n- What it does: Automatically maps standard SillyTavern emotions (neutral, joy, anger, sadness, surprise, desire, love, etc.) so your character reacts expressively during chat.\n- What "Good" looks like: Emotion tiles show green/populated thumbnails.\n- Quick Tip: You can also add custom emotion names if your character uses specialized moods.',
+                'STEP 2  -  Test First with "Generate Anchor Only (Neutral)"\n- Where to go: Inside Sprites, click "Generate Anchor Only (Neutral)".\n- What it does: Generates just the single Neutral anchor sprite first so you can confirm likeness and framing look right before spending API calls on the rest.\n- What "Good" looks like: The Neutral tile shows a clean portrait you are satisfied with.',
 
-                'STEP 3  -  Link Sprite Sets to Outfits (Multi-Set Packs)\n- Where to go: Inside Sprite Studio, create or select a Sprite Set and choose a linked outfit from the Wardrobe dropdown.\n- What it does: Tells NexCore to automatically switch the character\'s visual sprite set whenever they equip that specific outfit in Boutique or RP.\n- What "Good" looks like: Changing outfits in Dossier or RP immediately swaps the character\'s on-screen look.\n- Quick Tip: If sprites aren\'t swapping, run "Diagnose Wardrobe" in Concierge (Holly) and check for SPRITE_SET_UNLINKED.',
+                'STEP 3  -  Finish the Set with "Resume / Generate Missing"\n- Where to go: Once satisfied with Neutral, click "Resume / Generate Missing".\n- What it does: Generates the remaining active slots in your set.\n- Expanding or Importing Later: Use "Import from ST Folder" to pull existing SillyTavern PNGs, or click "+ Add Missing Standard Emotions" anytime to expand from 8 -> 28 slots and run "Resume / Generate Missing" again.',
 
-                'STEP 4  -  Tune Framing & Anchor Lock\n- Where to go: Inside Sprite Studio -> Framing Preset selector (waist_up, portrait, full_body) and stage position controls.\n- What it does: Keeps character sprites framed consistently on screen across different outfits and expressions.\n- What "Good" looks like: Your sprite stays anchored cleanly in your preferred screen spot without jumping sizes.',
+                'STEP 4  -  Framing & Outfit Linking\n- Where to go: Use the "Framing & Camera Preset" dropdown (waist_up, portrait, full_body) inside Sprites to tune framing, and link sprite sets to outfits.\n- What "Good" looks like: Changing outfits in Wardrobe / Boutique automatically swaps the matching sprite set cleanly.',
             ].join('\n\n'),
         },
         {
@@ -606,13 +607,27 @@ let loreSettingsInitPromise = null;
             title: 'Tutorial 7: Live Database Diagnostics & Asking Holly for Help',
             trigger_keys: ['tutorial', 'diagnostics', 'db_query', 'troubleshoot', 'telemetry', 'concierge'],
             content: [
-                'STEP 1  -  Run 1-Click Live Checks in the Concierge Modal\n- Where to go: General Tools -> click "Concierge (Holly)".\n- What it does: Gives you instant buttons  -  "System Telemetry", "Diagnose Wardrobe", "Diagnose Spatial", "Diagnose Realms", and "Search Guide KB"  -  that query MariaDB directly and print real counts and warning flags.\n- What "Good" looks like: You see live numbers from your actual database (not guesses) in the large readout box below.\n- Quick Tip: Type a character name in the box before clicking "Diagnose Wardrobe" to inspect just that character.',
+                'STEP 1  -  Run 1-Click Live Checks in the Concierge Modal\n- Where to go: General Tools -> click "Concierge (Holly)".\n- What it does: Gives you instant buttons  -  "System Telemetry", "Diagnose Wardrobe", "Diagnose Spatial", "Diagnose Realms", and "Search Guide WL"  -  that query the live database directly and print real counts and warning flags.\n- What "Good" looks like: You see live numbers from your actual database (not guesses) in the large readout box below.\n- Quick Tip: Type a character name in the box before clicking "Diagnose Wardrobe" to inspect just that character.',
 
-                'STEP 2  -  Chat Directly with Holly (NexCore Concierge)\n- Where to go: Inside the Concierge modal -> click "Ask NexCore Guide" (or select "Holly (NexCore Concierge)" from your SillyTavern character list).\n- What it does: Opens Holly in chat with live MariaDB system telemetry, her 15-entry NexCore Guide KB, all 7 walkthroughs, and cross-realm search access.\n- What "Good" looks like: You can ask plain questions like "Walk me through wardrobe", "Diagnose Holly\'s wardrobe", or "Tell me about Bella\'s Thorne Estate history" and get grounded answers.\n- Quick Tip: You can also ask Holly to inspect a specific entry by ID, like "Grab fragment ID #11310".',
+                'STEP 2  -  Chat Directly with Holly (NexCore Concierge)\n- Where to go: Inside the Concierge modal -> click "Ask NexCore Guide" (or select "Holly (NexCore Concierge)" from your SillyTavern character list).\n- What it does: Opens Holly in chat with live database telemetry, her 15-entry NexCore Guide in World Ledger, all 8 walkthroughs, and cross-realm search access.\n- What "Good" looks like: You can ask plain questions like "Walk me through wardrobe", "Diagnose Holly\'s wardrobe", or "Tell me about a character\'s history" and get grounded answers.\n- Quick Tip: You can also ask Holly to inspect a specific entry by ID, like "Grab fragment ID #123".',
 
                 'STEP 3  -  Always Do a Quick Hard Reload After Updates\n- Where to go: In your browser, press Ctrl + Shift + R (Windows/Linux) or Cmd + Shift + R (Mac).\n- What it does: Clears cached frontend JavaScript/CSS so new buttons, modals, and fixes appear immediately.\n- What "Good" looks like: New UI controls (like Pop Out, Seed Props, or Guided Walkthrough) appear cleanly without layout glitches.\n- Quick Tip: If a button ever seems unresponsive right after an update, Ctrl + Shift + R is the #1 fastest fix.',
 
-                'STEP 4  -  Use Safe Admin Tools When Needed\n- Where to go: Extensions drawer -> NexCore -> Admin Tools ("DB Health", "Server Logs", "Token Audit", "Rewind DB").\n- What it does: Lets you check MariaDB connectivity, inspect recent server logs, audit prompt token usage, or safely rewind MariaDB state if you delete/undo chat messages.\n- What "Good" looks like: "DB Health" reports CONNECTED and "Rewind DB" opens a clean dark modal letting you pick the exact message index.',
+                'STEP 4  -  Use Safe Admin Tools When Needed\n- Where to go: Extensions drawer (stacked-blocks icon) -> NexCore -> Admin Tools ("DB Health", "Server Logs", "Token Audit", "View Last 10 LLM Calls", "Rewind DB").\n- What it does: Lets you check database connectivity, inspect recent server logs, audit prompt token usage or recent LLM payloads, or safely rewind database state if you delete/undo chat messages.\n- What "Good" looks like: "DB Health" reports CONNECTED and "Rewind DB" opens a clean dark modal letting you pick the exact message index.',
+            ].join('\n\n'),
+        },
+        {
+            topic: 'scene_hygiene',
+            title: 'Tutorial 8: Scene Control, Relationships & World Ledger Hygiene',
+            trigger_keys: ['tutorial', 'scene control', 'loadout', 'undo', 'relationships', 'knowledge', 'pacing', 'hygiene', 'world ledger', 'archive', 'growth'],
+            content: [
+                'STEP 1  -  Toggle Scene Control Bar & Undo Last Turn State\n- Where to go: Extensions (stacked-blocks icon) -> NexCore -> General Tools -> click "Scene Control Bar".\n- What it does: Toggles the floating Scene Control panel where you can save and apply Scene Loadouts (cast, location, and outfit presets) or click "Undo Last Turn State" to roll back the latest turn\'s database mutations.\n- What "Good" looks like: The Scene Control Bar stays hidden on fresh load until you toggle it on, and persists your open/closed preference.',
+
+                'STEP 2  -  Track Relationships, Fog-of-War Knowledge & Scene Pacing\n- Where to go: General Tools -> "RP Roster" -> click the "Relationships & Knowledge" tab (and open Admin Tools -> "General Config" -> "Automation & Defaults" for "Scene-Pacing Beat Nudges").\n- What it does: Lets you set Per-Pair Relationship Gauges (Trust -100..100, Tension 0..100), inspect or edit Fog-of-War Knowledge Cues ("who knows what"), and optionally enable Scene-Pacing Beat Nudges (Turn Threshold + Pacing Style: Balanced, Escalate, or Breather).\n- What "Good" looks like: Characters react accurately to relationship tension and only reference secrets they actually witnessed.',
+
+                'STEP 3  -  Organize & Clean Entries in World Ledger (WL)\n- Where to go: General Tools -> click "World Ledger".\n- What it does: Uses the Lore & Memory Index (LMI) quick-filter pills ("All Index", "Lore", "Memories", "Directives"), "Compare / Dedupe", bulk Move/Delete actions, and "DB Hygiene Audit" to spot duplicate entities or cross-realm tag bleed.\n- What "Good" looks like: Duplicate pairs can be merged or hidden, and cross-realm mismatches can be inspected, archived, or purged cleanly.',
+
+                'STEP 4  -  Use Archive, Growth, Scene Prompt & Character Dossier\n- Where to go: General Tools ("Archive", "Growth", "Scene Prompt", "Character Dossier") and Admin Tools ("View Last 10 LLM Calls", "Toolkit").\n- What it does: "Archive" searches historical messages, "Growth" tracks character progression, "Scene Prompt" builds custom scene injections, and "Character Dossier" organizes each character across 4 tabs ("Somatic Telemetry", "Profile & Card Editor", "Wardrobe & Location", and "Canon Beats").\n- What "Good" looks like: Every stage tool stays tucked neatly in the drawer until you need it.',
             ].join('\n\n'),
         },
     ];
@@ -2616,6 +2631,7 @@ export async function init(router) {
                 host: driver === 'sqlite' ? 'local-file' : (process.env.DB_HOST || '127.0.0.1'),
                 port: driver === 'sqlite' ? 0 : Number(process.env.DB_PORT || 3306),
                 database: driver === 'sqlite' ? 'nexcore.sqlite' : (process.env.DB_NAME || 'sillytavern_lore'),
+                devMode: IS_DEV_MODE,
             });
         } catch (err) {
             console.error('[nexcore] Health check failed:', err);
@@ -3486,7 +3502,7 @@ export async function init(router) {
             lines.push(`Spatial & Props Diagnostic for ${realmLabel}:`);
             lines.push(`- Location Entities: ${summaryRow.location_entities} | Spatial Map Nodes: ${summaryRow.spatial_nodes} (${summaryRow.nested_nodes} nested, ${summaryRow.positioned_nodes} positioned, ${summaryRow.nodes_with_visual} w/ visual)`);
             lines.push(`- Floor Backdrops: ${summaryRow.backdrops} | Spatial Edges: ${summaryRow.edges} | Persistent Props: ${summaryRow.props} across ${summaryRow.rooms_with_props} room(s)`);
-        } else if (act === 'diagnose_system' || act === 'system_diag') {
+        } else if (act === 'diagnose_system' || act === 'system_diag' || act === 'diagnose_system_summary' || act === 'system_summary') {
             const [[dbRow]] = await db.query(`SELECT DATABASE() AS db_name`);
             const [[realmCnt]] = await db.query(`SELECT COUNT(*) AS total, SUM(CASE WHEN COALESCE(is_system, 0) = 1 THEN 1 ELSE 0 END) AS sys_cnt FROM realms WHERE is_active = 1`);
             const [[entCnt]] = await db.query(`SELECT SUM(CASE WHEN entity_type='character' THEN 1 ELSE 0 END) AS chars, SUM(CASE WHEN entity_type='location' THEN 1 ELSE 0 END) AS locs FROM entities`);
@@ -3507,11 +3523,40 @@ export async function init(router) {
                 props: Number(objCnt?.props || 0),
                 backdrops: Number(bdCnt?.backdrops || 0),
             };
+            if (IS_DEV_MODE) {
+                let chatSessions = 0;
+                let chatMessages = 0;
+                let turnSnapshots = 0;
+                try {
+                    const [[cs]] = await db.query('SELECT COUNT(*) AS cnt FROM chat_sessions');
+                    chatSessions = Number(cs?.cnt || 0);
+                } catch { /* ignore */ }
+                try {
+                    const [[cm]] = await db.query('SELECT COUNT(*) AS cnt FROM chat_messages');
+                    chatMessages = Number(cm?.cnt || 0);
+                } catch { /* ignore */ }
+                try {
+                    const [[ts]] = await db.query('SELECT COUNT(*) AS cnt FROM turn_mutation_snapshots');
+                    turnSnapshots = Number(ts?.cnt || 0);
+                } catch { /* ignore */ }
+                sysRow.devMode = true;
+                sysRow.driver = detectDbDriver();
+                sysRow.nodeVersion = process.version;
+                sysRow.pid = process.pid;
+                sysRow.uptimeSec = Math.round(process.uptime());
+                sysRow.chat_sessions = chatSessions;
+                sysRow.chat_messages = chatMessages;
+                sysRow.turn_snapshots = turnSnapshots;
+            }
             rows = [sysRow];
             lines.push(`NexCore System Telemetry (DB=${sysRow.database}):`);
             lines.push(`- Realms: ${sysRow.realms_total} (${sysRow.system_realms} system) | Characters: ${sysRow.characters} | Locations: ${sysRow.locations}`);
             lines.push(`- Active Lore: ${sysRow.active_lore} | Outfits: ${sysRow.outfits} | Sprite Sets: ${sysRow.sprite_sets}`);
             lines.push(`- Persistent Props: ${sysRow.props} | Spatial Backdrops: ${sysRow.backdrops}`);
+            if (IS_DEV_MODE) {
+                lines.push(`- [DEV] Driver=${sysRow.driver} | Node=${sysRow.nodeVersion} | PID=${sysRow.pid} | Uptime=${sysRow.uptimeSec}s`);
+                lines.push(`- [DEV] ChatSessions=${sysRow.chat_sessions} | ChatMessages=${sysRow.chat_messages} | TurnSnapshots=${sysRow.turn_snapshots}`);
+            }
         } else if (act === 'tutorial' || act === 'guide_tutorial' || act === 'walkthrough') {
             const topicQ = (cleanQuery || cleanName || '').toLowerCase();
             const [[guideRealm]] = await db.query(`SELECT realm_id FROM realms WHERE realm_slug = 'nexcore_guide' LIMIT 1`);
@@ -3712,8 +3757,10 @@ export async function init(router) {
             const targetPath = path.join(charsDir, cardFilename);
 
             const spriteCandidates = [
+                path.join(process.cwd(), 'public', 'scripts', 'extensions', 'third-party', 'nexcore', cardFilename),
                 path.join(process.cwd(), 'public', 'scripts', 'extensions', 'third-party', 'nexcore', 'sprites', 'Holly', 'neutral.png'),
                 path.join(charsDir, 'Holly.png'),
+                targetPath,
             ];
             const sourcePng = spriteCandidates.find(p => fs.existsSync(p));
             if (!sourcePng) {
@@ -3827,6 +3874,195 @@ export async function init(router) {
         } catch (err) {
             await conn.rollback();
             console.error('[nexcore] POST /timeline/rewind error:', err);
+            res.status(500).json({ ok: false, error: err.message });
+        } finally {
+            conn.release();
+        }
+    });
+
+    async function inspectChatScopedData(conn, cleanChat, jsonlChat) {
+        const counts = {
+            chatSessions: 0,
+            chatMessages: 0,
+            chatArchive: 0,
+            somaticHistory: 0,
+            turnSnapshots: 0,
+            loreFragments: 0,
+        };
+        let sessionIds = [];
+        let fragmentIds = [];
+
+        try {
+            const [sessRows] = await conn.query(
+                `SELECT session_id FROM chat_sessions WHERE chat_name = ? OR chat_name = ?`,
+                [cleanChat, jsonlChat],
+            );
+            sessionIds = [...new Set(sessRows.map(r => String(r.session_id || '').trim()).filter(Boolean))];
+            counts.chatSessions = sessionIds.length;
+            if (sessionIds.length > 0) {
+                const ph = sessionIds.map(() => '?').join(',');
+                const [[msgCnt]] = await conn.query(
+                    `SELECT COUNT(*) AS cnt FROM chat_messages WHERE session_id IN (${ph})`,
+                    sessionIds,
+                );
+                counts.chatMessages = Number(msgCnt?.cnt || 0);
+            }
+        } catch { /* optional table */ }
+
+        try {
+            const [[archCnt]] = await conn.query(
+                `SELECT COUNT(*) AS cnt FROM chat_archive WHERE chat_id = ? OR chat_id = ? OR source_chat_file = ? OR source_chat_file = ?`,
+                [cleanChat, jsonlChat, cleanChat, jsonlChat],
+            );
+            counts.chatArchive = Number(archCnt?.cnt || 0);
+        } catch { /* optional table */ }
+
+        try {
+            const [[somCnt]] = await conn.query(
+                `SELECT COUNT(*) AS cnt FROM character_somatic_history WHERE chat_id = ? OR chat_id = ?`,
+                [cleanChat, jsonlChat],
+            );
+            counts.somaticHistory = Number(somCnt?.cnt || 0);
+        } catch { /* optional table */ }
+
+        try {
+            const [[snapCnt]] = await conn.query(
+                `SELECT COUNT(*) AS cnt FROM turn_mutation_snapshots WHERE chat_id = ? OR chat_id = ?`,
+                [cleanChat, jsonlChat],
+            );
+            counts.turnSnapshots = Number(snapCnt?.cnt || 0);
+        } catch { /* optional table */ }
+
+        try {
+            const [fragRows] = await conn.query(
+                `SELECT fragment_id FROM lore_fragments WHERE source_chat = ? OR source_chat = ? OR source_chat LIKE ? OR source_chat LIKE ?`,
+                [cleanChat, jsonlChat, `${cleanChat}#%`, `${jsonlChat}#%`],
+            );
+            fragmentIds = [...new Set(fragRows.map(r => Number(r.fragment_id)).filter(n => Number.isInteger(n) && n > 0))];
+            counts.loreFragments = fragmentIds.length;
+        } catch { /* optional table */ }
+
+        const totalCount =
+            counts.chatSessions +
+            counts.chatMessages +
+            counts.chatArchive +
+            counts.somaticHistory +
+            counts.turnSnapshots +
+            counts.loreFragments;
+
+        return { counts, totalCount, sessionIds, fragmentIds };
+    }
+
+    router.post('/chat/scrub-preview', async (req, res) => {
+        const chatIdRaw = String(req.body?.chat_id || '').trim();
+        if (!chatIdRaw) {
+            return res.status(400).json({ ok: false, error: 'chat_id is required' });
+        }
+        const cleanChat = chatIdRaw.replace(/\.jsonl$/i, '');
+        const jsonlChat = `${cleanChat}.jsonl`;
+        const db = getPool();
+        const conn = await db.getConnection();
+        try {
+            const info = await inspectChatScopedData(conn, cleanChat, jsonlChat);
+            res.json({
+                ok: true,
+                chat_id: cleanChat,
+                totalCount: info.totalCount,
+                counts: info.counts,
+            });
+        } catch (err) {
+            console.error('[nexcore] POST /chat/scrub-preview error:', err);
+            res.status(500).json({ ok: false, error: err.message });
+        } finally {
+            conn.release();
+        }
+    });
+
+    router.post('/chat/scrub', async (req, res) => {
+        const chatIdRaw = String(req.body?.chat_id || '').trim();
+        if (!chatIdRaw) {
+            return res.status(400).json({ ok: false, error: 'chat_id is required' });
+        }
+        const cleanChat = chatIdRaw.replace(/\.jsonl$/i, '');
+        const jsonlChat = `${cleanChat}.jsonl`;
+        const db = getPool();
+        const conn = await db.getConnection();
+        try {
+            await conn.beginTransaction();
+            const info = await inspectChatScopedData(conn, cleanChat, jsonlChat);
+            const deleted = {
+                chatSessions: 0,
+                chatMessages: 0,
+                chatArchive: 0,
+                somaticHistory: 0,
+                turnSnapshots: 0,
+                loreFragments: 0,
+            };
+
+            if (info.sessionIds.length > 0) {
+                const ph = info.sessionIds.map(() => '?').join(',');
+                try {
+                    const [mRes] = await conn.query(`DELETE FROM chat_messages WHERE session_id IN (${ph})`, info.sessionIds);
+                    deleted.chatMessages = Number(mRes?.affectedRows || 0);
+                } catch { /* ignore */ }
+                try {
+                    const [sRes] = await conn.query(`DELETE FROM chat_sessions WHERE session_id IN (${ph})`, info.sessionIds);
+                    deleted.chatSessions = Number(sRes?.affectedRows || 0);
+                } catch { /* ignore */ }
+            }
+
+            try {
+                const [aRes] = await conn.query(
+                    `DELETE FROM chat_archive WHERE chat_id = ? OR chat_id = ? OR source_chat_file = ? OR source_chat_file = ?`,
+                    [cleanChat, jsonlChat, cleanChat, jsonlChat],
+                );
+                deleted.chatArchive = Number(aRes?.affectedRows || 0);
+            } catch { /* ignore */ }
+
+            try {
+                const [somRes] = await conn.query(
+                    `DELETE FROM character_somatic_history WHERE chat_id = ? OR chat_id = ?`,
+                    [cleanChat, jsonlChat],
+                );
+                deleted.somaticHistory = Number(somRes?.affectedRows || 0);
+            } catch { /* ignore */ }
+
+            try {
+                const [snapRes] = await conn.query(
+                    `DELETE FROM turn_mutation_snapshots WHERE chat_id = ? OR chat_id = ?`,
+                    [cleanChat, jsonlChat],
+                );
+                deleted.turnSnapshots = Number(snapRes?.affectedRows || 0);
+            } catch { /* ignore */ }
+
+            if (info.fragmentIds.length > 0) {
+                const ph = info.fragmentIds.map(() => '?').join(',');
+                try {
+                    await conn.query(`DELETE FROM fragment_entity_map WHERE fragment_id IN (${ph})`, info.fragmentIds);
+                } catch { /* ignore */ }
+                try {
+                    const [fRes] = await conn.query(`DELETE FROM lore_fragments WHERE fragment_id IN (${ph})`, info.fragmentIds);
+                    deleted.loreFragments = Number(fRes?.affectedRows || 0);
+                } catch { /* ignore */ }
+            }
+
+            await conn.commit();
+            const totalDeleted =
+                deleted.chatSessions +
+                deleted.chatMessages +
+                deleted.chatArchive +
+                deleted.somaticHistory +
+                deleted.turnSnapshots +
+                deleted.loreFragments;
+            res.json({
+                ok: true,
+                chat_id: cleanChat,
+                totalDeleted,
+                deleted,
+            });
+        } catch (err) {
+            await conn.rollback();
+            console.error('[nexcore] POST /chat/scrub error:', err);
             res.status(500).json({ ok: false, error: err.message });
         } finally {
             conn.release();
@@ -4791,6 +5027,7 @@ export async function init(router) {
                     `[STRICT GROUNDING DIRECTIVE - HOLLY]\n` +
                     `Report ONLY facts, fragment IDs, titles, realms, counts, relationships, and content explicitly present in [DIRECTOR DATABASE RESULT] or retrieved context.\n` +
                     `For counts, totals, and realm breakdowns: quote ONLY the exact SQL COUNT/GROUP BY figures provided in [DIRECTOR DATABASE RESULT]. NEVER manually sum truncated row lists, NEVER invent, estimate, or pad categories or numbers, and NEVER guess counts not explicitly returned.\n` +
+                    `UI & WORKFLOW LABELS: Use ONLY exact menu paths, tab names, dropdown labels, and button names from [NexCore Guide Reference] and [Holly-Bound Interactive Tutorials] (e.g., "Wardrobe / Boutique", "Saved Outfits", "Generate Starter Wardrobes", "Add New Outfit", "Sprites", "Generate Anchor Only (Neutral)", "Resume / Generate Missing"). NEVER paraphrase or invent button names like "+ Create New Outfit" or "Sprite Studio V2".\n` +
                     `NEVER invent, guess, or extrapolate fragment contents, character histories, or relationships not shown in returned DB rows. If a requested ID or detail is missing, state explicitly that it was not found in the returned records.`
                 );
             }
@@ -4801,7 +5038,7 @@ export async function init(router) {
                 try {
                     const sysDiag = await executeDirectorQuery(db, { action: 'diagnose_system' }, { allowDirectorBooth: true });
                     if (sysDiag?.formattedText) {
-                        tier1Sections.unshift(`[NexCore System Telemetry - Live MariaDB]\n${sysDiag.formattedText}`);
+                        tier1Sections.unshift(`[NexCore System Telemetry - Live Database]\n${sysDiag.formattedText}`);
                     }
                     const tutList = await executeDirectorQuery(db, { action: 'tutorial' }, { allowDirectorBooth: true });
                     if (tutList?.formattedText) {
@@ -6536,12 +6773,32 @@ Rules:
             const conditions = [];
             const params = [];
 
+            let deletedChatNames = [];
             if (filter === 'constant') {
                 conditions.push('f.is_constant = 1');
             } else if (filter === 'untriggered') {
                 conditions.push('f.is_constant = 0 AND JSON_LENGTH(f.trigger_keys) = 0');
             } else if (filter === 'realm_global') {
                 conditions.push('f.realm_id IS NULL');
+            } else if (filter === 'orphaned') {
+                try {
+                    const [delSess] = await db.query(
+                        `SELECT DISTINCT chat_name FROM chat_sessions WHERE is_deleted = 1 AND chat_name IS NOT NULL AND chat_name <> '' LIMIT 200`,
+                    );
+                    deletedChatNames = delSess.map(s => String(s.chat_name || '').trim()).filter(Boolean);
+                } catch {
+                    deletedChatNames = [];
+                }
+                const orphanParts = [
+                    `((f.realm_id IS NULL OR r.realm_id IS NULL) AND COALESCE(f.fragment_type, 'world_lore') <> 'toolkit' AND f.title NOT LIKE 'NexCore Guide:%' AND f.title NOT LIKE 'Tutorial %')`,
+                    `(f.parent_id IS NOT NULL AND p.fragment_id IS NULL)`,
+                ];
+                for (const dc of deletedChatNames) {
+                    const cleanDc = dc.replace(/\.jsonl$/i, '');
+                    orphanParts.push(`(f.source_chat = ? OR f.source_chat LIKE ?)`);
+                    params.push(cleanDc, `${cleanDc}#%`);
+                }
+                conditions.push(`(${orphanParts.join(' OR ')})`);
             } else if (/^realm_(\d+)$/.test(filter)) {
                 conditions.push('f.realm_id = ?');
                 params.push(Number(filter.match(/^realm_(\d+)$/)[1]));
@@ -6710,12 +6967,32 @@ Rules:
                 arcCounts[a.story_arc] = Number(a.cnt || 0);
             }
 
-            const fragments = rows.map(row => ({
-                fragment_id: row.fragment_id,
-                realm_id: row.realm_id === null || row.realm_id === undefined ? null : Number(row.realm_id),
-                realm_name: row.realm_name || '',
-                parent_id: row.parent_id === null || row.parent_id === undefined ? null : Number(row.parent_id),
-                parent_title: row.parent_title || '',
+            const deletedChatSet = new Set(deletedChatNames.map(n => n.replace(/\.jsonl$/i, '')));
+            const fragments = rows.map(row => {
+                const rid = row.realm_id === null || row.realm_id === undefined ? null : Number(row.realm_id);
+                const pid = row.parent_id === null || row.parent_id === undefined ? null : Number(row.parent_id);
+                const rName = row.realm_name || '';
+                const pTitle = row.parent_title || '';
+                const sChat = row.source_chat || '';
+                let orphanReason = '';
+                if (filter === 'orphaned') {
+                    const reasons = [];
+                    if (rid === null) reasons.push('No Realm');
+                    else if (!rName) reasons.push('Missing Realm');
+                    if (pid !== null && !pTitle) reasons.push('Missing Parent');
+                    if (sChat) {
+                        const baseChat = sChat.replace(/#\d+$/, '').replace(/\.jsonl$/i, '');
+                        if (deletedChatSet.has(baseChat)) reasons.push('Deleted Chat');
+                    }
+                    orphanReason = reasons.join(', ') || 'Orphaned';
+                }
+                return {
+                    fragment_id: row.fragment_id,
+                    realm_id: rid,
+                    realm_name: rName,
+                    parent_id: pid,
+                    parent_title: pTitle,
+                    orphan_reason: orphanReason,
                 pos_x: Number(row.pos_x || 0),
                 pos_y: Number(row.pos_y || 0),
                 pos_z: Number(row.pos_z || 0),
@@ -6739,7 +7016,8 @@ Rules:
                 source_chat: row.source_chat,
                 entity_names: row.entity_names || '',
                 updated_at: row.updated_at,
-            }));
+                };
+            });
 
             res.json({
                 ok: true,
@@ -8219,6 +8497,178 @@ Rules:
             res.json({ ok: true, archive_id: archiveId, deletedCount: Number(delRes.affectedRows || 0) });
         } catch (err) {
             console.error('[nexcore] DELETE /archive/:id error:', err);
+            res.status(500).json({ ok: false, error: err.message });
+        }
+    });
+
+    function collectDiskChatIds() {
+        const stRoot = process.cwd();
+        const dataDir = path.join(stRoot, 'data');
+        const found = new Set();
+        const walk = (dir) => {
+            if (!fs.existsSync(dir)) return;
+            let entries = [];
+            try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch { return; }
+            for (const ent of entries) {
+                const full = path.join(dir, ent.name);
+                if (ent.isDirectory()) {
+                    walk(full);
+                } else if (ent.isFile() && ent.name.toLowerCase().endsWith('.jsonl')) {
+                    const base = path.basename(ent.name, path.extname(ent.name)).trim();
+                    if (base) found.add(base.toLowerCase());
+                }
+            }
+        };
+        if (fs.existsSync(dataDir)) {
+            let userDirs = [];
+            try { userDirs = fs.readdirSync(dataDir, { withFileTypes: true }); } catch { userDirs = []; }
+            for (const u of userDirs) {
+                if (!u.isDirectory() || u.name.toLowerCase().includes(' - copy')) continue;
+                walk(path.join(dataDir, u.name, 'chats'));
+                walk(path.join(dataDir, u.name, 'group chats'));
+                walk(path.join(dataDir, u.name, 'group_chats'));
+            }
+        }
+        return found;
+    }
+
+    router.get('/archive/sessions', async (req, res) => {
+        try {
+            const q = String(req.query.q || '').trim().toLowerCase();
+            const chatType = String(req.query.chat_type || 'all').trim().toLowerCase();
+            const character = String(req.query.character || '').trim().toLowerCase();
+            const onlyOrphaned = String(req.query.orphaned || '0') === '1';
+
+            const db = getPool();
+            const diskChatIds = collectDiskChatIds();
+            const sessionMap = new Map();
+
+            try {
+                const [archRows] = await db.query(`
+                    SELECT
+                        chat_id,
+                        MAX(chat_type) AS chat_type,
+                        MAX(group_or_char_name) AS group_or_char_name,
+                        COUNT(*) AS message_count,
+                        MIN(send_date) AS first_date,
+                        MAX(send_date) AS last_date,
+                        MIN(created_at) AS first_created,
+                        MAX(created_at) AS last_created
+                    FROM chat_archive
+                    WHERE chat_id IS NOT NULL AND chat_id <> ''
+                    GROUP BY chat_id
+                `);
+                for (const r of archRows) {
+                    const cid = String(r.chat_id || '').trim().replace(/\.jsonl$/i, '');
+                    if (!cid) continue;
+                    sessionMap.set(cid.toLowerCase(), {
+                        chat_id: cid,
+                        chat_type: String(r.chat_type || 'individual'),
+                        group_or_char_name: String(r.group_or_char_name || 'Unknown'),
+                        archive_count: Number(r.message_count || 0),
+                        session_count: 0,
+                        message_count: Number(r.message_count || 0),
+                        first_date: r.first_date || r.first_created || null,
+                        last_date: r.last_date || r.last_created || null,
+                        is_deleted: false,
+                        is_orphaned: !diskChatIds.has(cid.toLowerCase()),
+                    });
+                }
+            } catch { /* optional table */ }
+
+            try {
+                const [sessRows] = await db.query(`
+                    SELECT
+                        chat_name,
+                        owner_type,
+                        owner_key,
+                        message_count,
+                        last_mes_at,
+                        created_at,
+                        is_deleted
+                    FROM chat_sessions
+                    WHERE chat_name IS NOT NULL AND chat_name <> ''
+                `);
+                for (const s of sessRows) {
+                    const cid = String(s.chat_name || '').trim().replace(/\.jsonl$/i, '');
+                    if (!cid) continue;
+                    const key = cid.toLowerCase();
+                    const prev = sessionMap.get(key);
+                    const sCnt = Number(s.message_count || 0);
+                    const isDel = Boolean(s.is_deleted);
+                    if (prev) {
+                        prev.session_count = Math.max(prev.session_count, sCnt);
+                        prev.message_count = Math.max(prev.archive_count, prev.session_count);
+                        if (!prev.first_date && s.created_at) prev.first_date = s.created_at;
+                        if (!prev.last_date && s.last_mes_at) prev.last_date = s.last_mes_at;
+                        if (isDel) {
+                            prev.is_deleted = true;
+                            prev.is_orphaned = true;
+                        }
+                    } else {
+                        sessionMap.set(key, {
+                            chat_id: cid,
+                            chat_type: s.owner_type === 'group' ? 'group' : 'individual',
+                            group_or_char_name: String(s.owner_key || 'Unknown'),
+                            archive_count: 0,
+                            session_count: sCnt,
+                            message_count: sCnt,
+                            first_date: s.created_at || null,
+                            last_date: s.last_mes_at || s.created_at || null,
+                            is_deleted: isDel,
+                            is_orphaned: isDel || !diskChatIds.has(key),
+                        });
+                    }
+                }
+            } catch { /* optional table */ }
+
+            const allSessions = [...sessionMap.values()];
+            const orphanedCount = allSessions.filter(s => s.is_orphaned).length;
+            let filtered = allSessions;
+            if (chatType === 'individual' || chatType === 'group') {
+                filtered = filtered.filter(s => s.chat_type === chatType);
+            }
+            if (character) {
+                filtered = filtered.filter(s =>
+                    s.group_or_char_name.toLowerCase().includes(character)
+                    || s.chat_id.toLowerCase().includes(character));
+            }
+            if (q) {
+                filtered = filtered.filter(s =>
+                    s.chat_id.toLowerCase().includes(q)
+                    || s.group_or_char_name.toLowerCase().includes(q));
+            }
+            if (onlyOrphaned) {
+                filtered = filtered.filter(s => s.is_orphaned);
+            }
+            filtered.sort((a, b) => String(b.last_date || '').localeCompare(String(a.last_date || '')));
+
+            res.json({
+                ok: true,
+                diskFilesCount: diskChatIds.size,
+                total: filtered.length,
+                orphanedCount,
+                sessions: filtered,
+            });
+        } catch (err) {
+            console.error('[nexcore] GET /archive/sessions error:', err);
+            res.status(500).json({ ok: false, error: err.message });
+        }
+    });
+
+    router.post('/archive/bulk-delete', async (req, res) => {
+        const rawIds = Array.isArray(req.body?.ids) ? req.body.ids : [];
+        const ids = [...new Set(rawIds.map(Number).filter(n => Number.isInteger(n) && n > 0))];
+        if (ids.length === 0) {
+            return res.status(400).json({ ok: false, error: 'ids array is required' });
+        }
+        try {
+            const db = getPool();
+            const ph = ids.map(() => '?').join(',');
+            const [delRes] = await db.query(`DELETE FROM chat_archive WHERE archive_id IN (${ph})`, ids);
+            res.json({ ok: true, deletedCount: Number(delRes?.affectedRows || 0) });
+        } catch (err) {
+            console.error('[nexcore] POST /archive/bulk-delete error:', err);
             res.status(500).json({ ok: false, error: err.message });
         }
     });
@@ -11006,7 +11456,7 @@ Personality: ${c.card_personality}` : '';
             const mimeType = inline.mimeType || inline.mime_type || 'image/png';
             const ext = mimeType.includes('jpeg') || mimeType.includes('jpg') ? 'jpg' : 'png';
             const filename = `snapshot_${Date.now()}.${ext}`;
-            const snapshotsDir = path.resolve(__dirname, '../../public/scripts/extensions/third-party/lodge-lore/snapshots');
+            const snapshotsDir = path.resolve(__dirname, '../../public/scripts/extensions/third-party/nexcore/snapshots');
             fs.mkdirSync(snapshotsDir, { recursive: true });
             fs.writeFileSync(path.join(snapshotsDir, filename), Buffer.from(inline.data, 'base64'));
 
@@ -11015,7 +11465,7 @@ Personality: ${c.card_personality}` : '';
                 mimeType,
                 base64: inline.data,
                 model,
-                snapshotUrl: `/scripts/extensions/third-party/lodge-lore/snapshots/${filename}`,
+                snapshotUrl: `/scripts/extensions/third-party/nexcore/snapshots/${filename}`,
             });
         } catch (err) {
             console.error('[nexcore] POST /generate-image error:', err);
@@ -11526,12 +11976,13 @@ Personality: ${c.card_personality}` : '';
             || path.resolve(__dirname, '../../data/just-dave/characters');
         const userCharDir = path.join(userCharRoot, folderName);
         const exprSubDir = path.join(userCharDir, 'expressions');
-        const extSpriteDir = path.resolve(__dirname, '../../public/scripts/extensions/third-party/lodge-lore/sprites', folderName);
+        const extSpriteDir = path.resolve(__dirname, '../../public/scripts/extensions/third-party/nexcore/sprites', folderName);
+        const legacyExtSpriteDir = path.resolve(__dirname, '../../public/scripts/extensions/third-party/lodge-lore/sprites', folderName);
         const setsRootDir = path.join(userCharDir, '_sets');
         const relTarget = req?.user?.directories?.characters
             ? `characters/${folderName}/`
             : `data/just-dave/characters/${folderName}/`;
-        return { userCharDir, exprSubDir, extSpriteDir, setsRootDir, relTarget };
+        return { userCharDir, exprSubDir, extSpriteDir, legacyExtSpriteDir, setsRootDir, relTarget };
     }
 
     function getPngConstructor() {
@@ -11636,7 +12087,7 @@ Personality: ${c.card_personality}` : '';
             ? 'E:\\sillytavern\\SillyTavern'
             : 'E:\\sillytavern\\SillyTavern2';
         if (!fs.existsSync(siblingRoot)) return '';
-        return path.join(siblingRoot, 'public', 'scripts', 'extensions', 'third-party', 'lodge-lore', 'sprites', folderName);
+        return path.join(siblingRoot, 'public', 'scripts', 'extensions', 'third-party', 'nexcore', 'sprites', folderName);
     }
 
     function getSiblingUserCharDir(req, folderName) {
@@ -11697,6 +12148,19 @@ Personality: ${c.card_personality}` : '';
     }
 
     async function getEntitySpriteEmotions(db, entityId) {
+        let activeKeySet = null;
+        try {
+            const [[cfgRow]] = await db.query(
+                `SELECT setting_value FROM lore_settings WHERE setting_key = ? LIMIT 1`,
+                [`sprite_active_keys_${entityId}`],
+            );
+            if (cfgRow?.setting_value) {
+                const parsed = JSON.parse(cfgRow.setting_value);
+                if (Array.isArray(parsed) && parsed.length > 0) {
+                    activeKeySet = new Set(parsed.map(k => String(k).toLowerCase()));
+                }
+            }
+        } catch { /* ignore */ }
         const [customRows] = await db.query(
             `SELECT emotion_key, label, instruction FROM character_custom_emotions WHERE entity_id = ? ORDER BY id ASC`,
             [entityId],
@@ -11707,7 +12171,10 @@ Personality: ${c.card_personality}` : '';
             instruction: r.instruction,
             isCustom: true,
         }));
-        return [...SPRITE_EMOTIONS.map(e => ({ ...e, isCustom: false })), ...custom];
+        const baseList = activeKeySet
+            ? SPRITE_EMOTIONS.filter(e => activeKeySet.has(e.key.toLowerCase()))
+            : SPRITE_EMOTIONS;
+        return [...baseList.map(e => ({ ...e, isCustom: false })), ...custom];
     }
 
     async function ensureDefaultSpriteSet(db, req, entityId, folderName, defaultAttireText = '') {
@@ -11786,7 +12253,7 @@ Personality: ${c.card_personality}` : '';
         const userCharRoot = req?.user?.directories?.characters
             || path.resolve(__dirname, '../../data/just-dave/characters');
         const resolvedFolder = findDirCaseInsensitive(userCharRoot, folderName) || folderName;
-        const { userCharDir, extSpriteDir, setsRootDir, relTarget } = resolveSpriteDirs(req, resolvedFolder);
+        const { userCharDir, extSpriteDir, legacyExtSpriteDir, setsRootDir, relTarget } = resolveSpriteDirs(req, resolvedFolder);
         const setSlug = options.setSlug ? String(options.setSlug).trim() : '';
         const emotionsList = Array.isArray(options.emotions) && options.emotions.length > 0
             ? options.emotions
@@ -11835,11 +12302,12 @@ Personality: ${c.card_personality}` : '';
             const setFile = setDir ? findFileCaseInsensitive(setDir, `${em.key}.png`) : '';
             const userFile = setDir ? '' : findFileCaseInsensitive(userCharDir, `${em.key}.png`);
             const extFile = setDir ? '' : findFileCaseInsensitive(extSpriteDir, `${em.key}.png`);
+            const legacyExtFile = (!setDir && !userFile && !extFile) ? findFileCaseInsensitive(legacyExtSpriteDir, `${em.key}.png`) : '';
             if (!setDir && userFile && !extFile) {
                 fs.mkdirSync(extSpriteDir, { recursive: true });
                 fs.copyFileSync(userFile, path.join(extSpriteDir, `${em.key}.png`));
             }
-            const activeFile = setDir ? setFile : (userFile || extFile);
+            const activeFile = setDir ? setFile : (userFile || extFile || legacyExtFile);
             const exists = Boolean(activeFile);
             if (exists) existingCount++;
             const mtime = exists ? Math.floor(fs.statSync(activeFile).mtimeMs) : 0;
@@ -11864,8 +12332,11 @@ Personality: ${c.card_personality}` : '';
                 if (setDir) {
                     url = `/api/plugins/nexcore/sprites/set-file/${encodeURIComponent(resolvedFolder)}/${encodeURIComponent(setSlug)}/${encodeURIComponent(actualName)}?t=${mtime}`;
                     publicUrl = url;
-                } else {
+                } else if (legacyExtFile && !userFile && !extFile) {
                     url = `/scripts/extensions/third-party/lodge-lore/sprites/${encodeURIComponent(resolvedFolder)}/${encodeURIComponent(actualName)}?t=${mtime}`;
+                    publicUrl = url;
+                } else {
+                    url = `/scripts/extensions/third-party/nexcore/sprites/${encodeURIComponent(resolvedFolder)}/${encodeURIComponent(actualName)}?t=${mtime}`;
                     publicUrl = userFile
                         ? `/characters/${encodeURIComponent(resolvedFolder)}/${encodeURIComponent(actualName)}?t=${mtime}`
                         : url;
@@ -13598,6 +14069,71 @@ Personality: ${c.card_personality}` : '';
             const targetEmotions = requestedEmotions && requestedEmotions.length > 0
                 ? ST_28_EMOTIONS.filter(e => requestedEmotions.includes(e.key.toLowerCase()))
                 : ST_28_EMOTIONS;
+            const settingKey = `sprite_active_keys_${entityId}`;
+            let pruned = 0;
+
+            if (mode === 'replace_defaults') {
+                const targetKeySet = new Set(targetEmotions.map(e => e.key.toLowerCase()));
+                const completedKeys = new Set();
+                try {
+                    const [setRows] = await db.query(
+                        `SELECT folder_name, set_slug FROM character_sprite_sets WHERE entity_id = ?`,
+                        [entityId],
+                    );
+                    for (const s of (setRows || [])) {
+                        const setDir = getSpriteSetDir(s.folder_name, s.set_slug);
+                        if (!fs.existsSync(setDir)) continue;
+                        for (const em of SPRITE_EMOTIONS) {
+                            if (fs.existsSync(path.join(setDir, `${em.key}.png`))) {
+                                completedKeys.add(em.key.toLowerCase());
+                            }
+                        }
+                    }
+                } catch { /* ignore */ }
+
+                const finalKeys = [];
+                for (const em of SPRITE_EMOTIONS) {
+                    const k = em.key.toLowerCase();
+                    if (targetKeySet.has(k) || completedKeys.has(k)) {
+                        finalKeys.push(k);
+                    }
+                }
+                const beforeList = await getEntitySpriteEmotions(db, entityId);
+                const finalSet = new Set(finalKeys);
+                pruned = beforeList.filter(e => !e.isCustom && !finalSet.has(e.key.toLowerCase())).length;
+
+                await db.query(
+                    `INSERT INTO lore_settings (setting_key, setting_value) VALUES (?, ?)
+                     ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value)`,
+                    [settingKey, JSON.stringify(finalKeys)],
+                );
+            } else {
+                // add_missing: if sprite_active_keys_<id> is active, append newly requested standard keys
+                try {
+                    const [[cfgRow]] = await db.query(
+                        `SELECT setting_value FROM lore_settings WHERE setting_key = ? LIMIT 1`,
+                        [settingKey],
+                    );
+                    if (cfgRow?.setting_value) {
+                        const existing = JSON.parse(cfgRow.setting_value);
+                        if (Array.isArray(existing)) {
+                            const mergedSet = new Set(existing.map(k => String(k).toLowerCase()));
+                            for (const em of targetEmotions) {
+                                const k = em.key.toLowerCase();
+                                if (!mergedSet.has(k)) {
+                                    mergedSet.add(k);
+                                    added++;
+                                }
+                            }
+                            await db.query(
+                                `INSERT INTO lore_settings (setting_key, setting_value) VALUES (?, ?)
+                                 ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value)`,
+                                [settingKey, JSON.stringify([...mergedSet])],
+                            );
+                        }
+                    }
+                } catch { /* ignore */ }
+            }
 
             for (const em of targetEmotions) {
                 if (coreKeys.has(em.key)) continue;
@@ -13613,7 +14149,7 @@ Personality: ${c.card_personality}` : '';
                 if (ins.affectedRows > 0) added++;
             }
             const emotions = await getEntitySpriteEmotions(db, entityId);
-            res.json({ ok: true, added, totalEmotions: emotions.length, emotions });
+            res.json({ ok: true, added, pruned, totalEmotions: emotions.length, emotions });
         } catch (err) {
             console.error('[nexcore] POST /sprites/emotions/load-standard error:', err);
             res.status(500).json({ ok: false, error: err.message });
@@ -13884,7 +14420,7 @@ Personality: ${c.card_personality}` : '';
         const useActiveWardrobe = body.useActiveWardrobe !== false;
         const useAvatarReference = body.useAvatarReference !== false;
         const transparentBackdrop = body.transparentBackdrop !== false;
-        const cfgForSprite = await getNexcoreConfig(db).catch(() => DEFAULT_NEXCORE_CONFIG);
+        const cfgForSprite = await getNexcoreConfig(getPool()).catch(() => DEFAULT_NEXCORE_CONFIG);
             const styleText = String(body.style || cfgForSprite.spriteStyleDefault || 'Photorealistic (Candid Cinematic Portrait, natural daylight)').trim();
         const customPhysicalProfile = body.customPhysicalProfile ? String(body.customPhysicalProfile).trim() : '';
         const customBasePrompt = body.customBasePrompt ? String(body.customBasePrompt).trim() : '';
@@ -17115,7 +17651,7 @@ router.get('/locations/:id/fragment', async (req, res) => {
                             conn.release();
                         }
                         mirrorCharacterPngToSibling(fullPath);
-                        console.log(`[nexcore] PNG watcher synced "${card.name}" (${path.basename(fullPath)}) -> MariaDB & sibling instance.`);
+                        console.log(`[nexcore] PNG watcher synced "${card.name}" (${path.basename(fullPath)}) -> database & sibling instance.`);
                     } catch (watchErr) {
                         console.warn('[nexcore] PNG watcher sync error:', watchErr.message);
                     }
