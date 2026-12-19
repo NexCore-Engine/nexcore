@@ -1086,6 +1086,11 @@ async function ensureLoreSettingsTable(db) {
     try {
         await db.query(`ALTER TABLE chat_sessions ADD COLUMN source_instance VARCHAR(64) DEFAULT NULL`);
     } catch { /* ignore if column already exists */ }
+    if (db?.driver !== 'sqlite') {
+        try {
+            await db.query(`ALTER TABLE lore_fragments MODIFY COLUMN visibility ENUM('public','public_lodge','staff_only','participants_only') NOT NULL DEFAULT 'participants_only'`);
+        } catch { /* ignore if unsupported */ }
+    }
     })().catch((err) => {
         loreSettingsInitPromise = null;
         throw err;
@@ -4649,7 +4654,7 @@ export async function init(router) {
                         trigger_keys: triggerKeys,
                         priority: Number(row.priority),
                         is_constant: true,
-                        visibility: 'public_lodge',
+                        visibility: 'public',
                         fragment_type: 'toolkit',
                         story_arc: storyArc,
                         is_archived_arc: false,
@@ -4667,7 +4672,7 @@ export async function init(router) {
                     if (visibility === 'staff_only' && (!staffActive || (!entityMatch && !keyMatch))) {
                         continue;
                     }
-                    if (visibility === 'public_lodge' && !entityMatch && !keyMatch) {
+                    if ((visibility === 'public' || visibility === 'public_lodge') && !entityMatch && !keyMatch) {
                         continue;
                     }
                 }
@@ -4911,7 +4916,7 @@ export async function init(router) {
                             trigger_keys: ['beach', 'boating', 'swim'],
                             priority: 9998,
                             is_constant: true,
-                            visibility: 'public_lodge',
+                            visibility: 'public',
                             source_chat: 'wardrobe_protocol',
                             matched_by: 'waterfront_protocol',
                         });
@@ -5352,7 +5357,7 @@ export async function init(router) {
         const priority = Number.isFinite(Number(body.priority)) ? Number(body.priority) : 100;
         const isConstant = body.is_constant ? 1 : 0;
         const isEnabled = body.is_enabled === undefined ? 1 : (body.is_enabled ? 1 : 0);
-        const visibility = ['public_lodge', 'staff_only', 'participants_only'].includes(body.visibility)
+        const visibility = ['public', 'public_lodge', 'staff_only', 'participants_only'].includes(body.visibility)
             ? body.visibility
             : 'participants_only';
         const originLocationId = Number.isInteger(Number(body.origin_location_id)) && Number(body.origin_location_id) > 0
@@ -7056,7 +7061,7 @@ Rules:
             params.push(body.is_constant ? 1 : 0);
         }
         if (body.visibility !== undefined) {
-            if (!['public_lodge', 'staff_only', 'participants_only'].includes(body.visibility)) {
+            if (!['public', 'public_lodge', 'staff_only', 'participants_only'].includes(body.visibility)) {
                 return res.status(400).json({ ok: false, error: 'Invalid visibility value' });
             }
             updates.push('visibility = ?');
@@ -8211,9 +8216,9 @@ Rules:
         const fragmentType = ['world_lore', 'location', 'character_lore', 'wardrobe', 'episodic_memory', 'anchor', 'kb', 'toolkit', 'character_growth'].includes(body.fragment_type)
             ? body.fragment_type
             : 'world_lore';
-        const visMap = { global: 'public_lodge', realm_only: 'staff_only' };
+        const visMap = { global: 'public', realm_only: 'staff_only' };
         const rawVis = visMap[body.visibility] || body.visibility;
-        const visibility = ['public_lodge', 'staff_only', 'participants_only'].includes(rawVis) ? rawVis : 'participants_only';
+        const visibility = ['public', 'public_lodge', 'staff_only', 'participants_only'].includes(rawVis) ? rawVis : 'participants_only';
         const priority = Number.isFinite(Number(body.priority)) ? Math.trunc(Number(body.priority)) : 100;
         const isActive = body.is_active === undefined ? 1 : (body.is_active ? 1 : 0);
         const isConstant = body.is_constant ? 1 : 0;
@@ -8291,9 +8296,9 @@ Rules:
         const storyArc = body.story_arc ? String(body.story_arc).trim().slice(0, 64) : null;
         const rawKeys = Array.isArray(body.trigger_keys) ? body.trigger_keys : String(body.trigger_keys || '').split(',');
         const cleanKeys = [...new Set(rawKeys.map(k => String(k || '').trim()).filter(Boolean))];
-        const visMap = { global: 'public_lodge', realm_only: 'staff_only' };
+        const visMap = { global: 'public', realm_only: 'staff_only' };
         const rawVis = visMap[body.visibility] || body.visibility;
-        const visibility = ['public_lodge', 'staff_only', 'participants_only'].includes(rawVis) ? rawVis : 'participants_only';
+        const visibility = ['public', 'public_lodge', 'staff_only', 'participants_only'].includes(rawVis) ? rawVis : 'participants_only';
         const priority = Number.isFinite(Number(body.priority)) ? Math.trunc(Number(body.priority)) : 100;
         const isActive = body.is_active === undefined ? 1 : (body.is_active ? 1 : 0);
         const isConstant = body.is_constant ? 1 : 0;

@@ -743,6 +743,101 @@ function buildOrderedTreeRows(fragments, collapsedSet) {
     return ordered;
 }
 
+function mountTriggerKeyChips($input, placeholder = '+ Add key...') {
+    if (!$input || !$input.length) return;
+    if ($input.next('.nc-key-chips-wrap').length) {
+        $input.trigger('sync-chips');
+        return;
+    }
+    $input.hide();
+    const $wrap = $('<div class="nc-key-chips-wrap"></div>');
+    const $entry = $(`<input type="text" class="nc-key-chip-input" placeholder="${escapeHtml(placeholder)}" />`);
+    $wrap.append($entry);
+    $input.after($wrap);
+
+    const parseKeys = () => {
+        const seen = new Set();
+        const out = [];
+        for (const raw of String($input.val() || '').split(',')) {
+            const k = raw.trim();
+            if (!k) continue;
+            const lc = k.toLowerCase();
+            if (seen.has(lc)) continue;
+            seen.add(lc);
+            out.push(k);
+        }
+        return out;
+    };
+
+    const renderChips = () => {
+        $wrap.find('.nc-key-chip').remove();
+        const keys = parseKeys();
+        for (let i = 0; i < keys.length; i++) {
+            const $chip = $(`<span class="nc-key-chip"><span>${escapeHtml(keys[i])}</span><button type="button" class="nc-key-chip-rm" data-idx="${i}" title="Remove keyword">&times;</button></span>`);
+            $entry.before($chip);
+        }
+    };
+
+    const setKeys = (keys) => {
+        $input.val(keys.join(', '));
+        renderChips();
+    };
+
+    const commitEntry = () => {
+        const raw = $entry.val();
+        if (!raw || !raw.trim()) {
+            $entry.val('');
+            return;
+        }
+        const cur = parseKeys();
+        const seen = new Set(cur.map(k => k.toLowerCase()));
+        for (const part of raw.split(',')) {
+            const k = part.trim();
+            if (!k) continue;
+            const lc = k.toLowerCase();
+            if (!seen.has(lc)) {
+                seen.add(lc);
+                cur.push(k);
+            }
+        }
+        $entry.val('');
+        setKeys(cur);
+    };
+
+    $wrap.on('click', (e) => {
+        if (!$(e.target).closest('.nc-key-chip-rm').length) {
+            $entry.trigger('focus');
+        }
+    });
+
+    $wrap.on('click', '.nc-key-chip-rm', function (e) {
+        e.stopPropagation();
+        const idx = Number($(this).data('idx'));
+        const keys = parseKeys();
+        if (idx >= 0 && idx < keys.length) {
+            keys.splice(idx, 1);
+            setKeys(keys);
+        }
+    });
+
+    $entry.on('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ',') {
+            e.preventDefault();
+            commitEntry();
+        } else if (e.key === 'Backspace' && !$entry.val()) {
+            const keys = parseKeys();
+            if (keys.length > 0) {
+                keys.pop();
+                setKeys(keys);
+            }
+        }
+    });
+
+    $entry.on('blur', commitEntry);
+    $input.on('sync-chips', renderChips);
+    renderChips();
+}
+
 function renderFragmentsRows($tbody, fragments, $status, onRefresh, distinctArcs = [], compareState = null) {
     $tbody.empty();
     const showCmp = Boolean(compareState?.compareMode);
@@ -759,7 +854,8 @@ function renderFragmentsRows($tbody, fragments, $status, onRefresh, distinctArcs
         const preview = escapeHtml((frag.content || '').slice(0, 140).replace(/\s+/g, ' '));
         const source = escapeHtml(frag.source_chat || '');
         const keysStr = escapeHtml((frag.trigger_keys || []).join(', '));
-        const vis = frag.visibility || 'participants_only';
+        const visRaw = frag.visibility || 'participants_only';
+        const vis = visRaw === 'public_lodge' ? 'public' : visRaw;
         const ftype = frag.fragment_type || 'world_lore';
         const typeLabelMap = {
             location: 'LOC',
@@ -805,9 +901,9 @@ function renderFragmentsRows($tbody, fragments, $status, onRefresh, distinctArcs
                 <td><input type="checkbox" class="lodge-lore-chk-archived" ${frag.is_archived_arc ? 'checked' : ''} title="Mute unless explicitly triggered" /></td>
                 <td>
                     <select class="text_pole lodge-lore-vis-select">
-                        <option value="participants_only" ${vis === 'participants_only' ? 'selected' : ''}>participants_only</option>
-                        <option value="staff_only" ${vis === 'staff_only' ? 'selected' : ''}>staff_only</option>
-                        <option value="public_lodge" ${vis === 'public_lodge' ? 'selected' : ''}>public_lodge</option>
+                        <option value="participants_only" ${vis === 'participants_only' ? 'selected' : ''}>Participants Only</option>
+                        <option value="staff_only" ${vis === 'staff_only' ? 'selected' : ''}>Staff Only</option>
+                        <option value="public" ${vis === 'public' ? 'selected' : ''}>Public</option>
                     </select>
                 </td>
                 <td><input type="number" class="text_pole lodge-lore-prio-input" value="${Number(frag.priority)}" /></td>
@@ -858,6 +954,7 @@ function renderFragmentsRows($tbody, fragments, $status, onRefresh, distinctArcs
         $tr.find('.lodge-lore-chk-archived').on('change', function () {
             saveRow({ is_archived_arc: $(this).is(':checked') });
         });
+        mountTriggerKeyChips($tr.find('.lodge-lore-keys-input'), '+ Add key...');
         $tr.find('.lodge-lore-vis-select').on('change', function () {
             saveRow({ visibility: $(this).val() });
         });
@@ -2661,9 +2758,9 @@ async function openFragmentEditorModal({ fragmentId = null, distinctArcs = [], p
                 <div class="lodge-lore-ed-field">
                     <label for="lodge_lore_ed_vis">Visibility</label>
                     <select id="lodge_lore_ed_vis" class="text_pole">
-                        <option value="participants_only">participants_only</option>
-                        <option value="staff_only">staff_only</option>
-                        <option value="public_lodge">public_lodge</option>
+                        <option value="participants_only">Participants Only</option>
+                        <option value="staff_only">Staff Only</option>
+                        <option value="public">Public</option>
                     </select>
                 </div>
             </div>
@@ -2818,6 +2915,7 @@ async function openFragmentEditorModal({ fragmentId = null, distinctArcs = [], p
     const realmIdBySlug = new Map();
     const $vis = $modal.find('#lodge_lore_ed_vis');
     const $keys = $modal.find('#lodge_lore_ed_keys');
+    mountTriggerKeyChips($keys, 'Add keyword (Enter or comma)...');
     $modal.find('#lodge_lore_ed_gen_keys_btn').on('click', async function () {
         const tVal = $title.val().trim();
         const cVal = $content.val().trim();
@@ -2836,7 +2934,7 @@ async function openFragmentEditorModal({ fragmentId = null, distinctArcs = [], p
             const d = await res.json();
             if (!res.ok || !d.ok) throw new Error(d.error || `HTTP ${res.status}`);
             const kws = Array.isArray(d.keywords) ? d.keywords : [];
-            $keys.val(kws.join(', '));
+            $keys.val(kws.join(', ')).trigger('sync-chips');
             $status.text(`Generated ${kws.length} trigger keyword(s) (${d.source || 'auto'}).`);
             toastr.success(`Generated ${kws.length} keywords.`);
         } catch (err) {
@@ -3285,8 +3383,9 @@ async function openFragmentEditorModal({ fragmentId = null, distinctArcs = [], p
                 $realm.val(f.realm_id === null ? '' : String(f.realm_id));
                 $type.val(f.fragment_type || 'world_lore');
                 $arc.val(f.story_arc || '');
-                $vis.val(f.visibility || 'participants_only');
-                $keys.val((f.trigger_keys || []).join(', '));
+                const rawVis = f.visibility || 'participants_only';
+                $vis.val(rawVis === 'public_lodge' ? 'public' : rawVis);
+                $keys.val((f.trigger_keys || []).join(', ')).trigger('sync-chips');
                 $prio.val(Number(f.priority || 100));
                 $active.prop('checked', Boolean(f.is_active && f.is_enabled));
                 $const.prop('checked', Boolean(f.is_constant));
@@ -4662,9 +4761,9 @@ async function openManageFragmentsModal() {
                     <input id="lodge_lore_mgr_new_title" class="text_pole" type="text" placeholder="Entry title..." />
                     <input id="lodge_lore_mgr_new_keys" class="text_pole" type="text" placeholder="Trigger keys (comma-separated)..." />
                     <select id="lodge_lore_mgr_new_vis" class="text_pole">
-                        <option value="participants_only">participants_only</option>
-                        <option value="staff_only">staff_only</option>
-                        <option value="public_lodge">public_lodge</option>
+                        <option value="participants_only">Participants Only</option>
+                        <option value="staff_only">Staff Only</option>
+                        <option value="public">Public</option>
                     </select>
                 </div>
                 <textarea id="lodge_lore_mgr_new_content" class="text_pole" rows="3" placeholder="Entry prose content..."></textarea>
