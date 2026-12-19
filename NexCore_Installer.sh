@@ -91,7 +91,7 @@ echo "      This may take 30-60 seconds on first run..."
 (
     cd "$ST_DIR/plugins/nexcore" || exit 1
     NPM_LOG="$(mktemp)"
-    npm install --no-audit --no-fund --loglevel=notice >"$NPM_LOG" 2>&1 &
+    npm install --no-audit --no-fund --loglevel=error >"$NPM_LOG" 2>&1 &
     NPM_PID=$!
     START_TS=$(date +%s)
     SPIN='|/-\'
