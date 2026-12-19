@@ -2851,7 +2851,7 @@ dialog.popup:has(#lodge-lore-dossier-modal) .popup-content,
     left: 18px;
     top: 54px;
     width: min(340px, 28vw);
-    min-width: 240px;
+    min-width: 200px;
     max-width: 90vw;
     height: auto;
     min-height: 148px;
@@ -4177,7 +4177,7 @@ dialog.lodge-lore-slots-dialog::backdrop {
 #nc_phase8_scene_bar {
     position: fixed;
     z-index: 9500;
-    min-width: 260px;
+    min-width: 200px;
     min-height: 40px;
     max-width: 92vw;
     max-height: 75vh;
@@ -4237,7 +4237,18 @@ dialog.lodge-lore-slots-dialog::backdrop {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 6px;
+    gap: 5px;
+    min-width: 0;
+}
+.nc-p8-row > * {
+    max-width: 100%;
+    box-sizing: border-box;
+}
+#nc_p8_undo_status {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 100%;
 }
 .nc-p8-row .menu_button {
     width: auto;

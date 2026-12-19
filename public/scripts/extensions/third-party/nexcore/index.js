@@ -14936,9 +14936,23 @@ jQuery(async () => {
         if (rail.classList.contains('is-pinned')) {
             const listEl = rail.querySelector('.nc-v1-rail-list');
             const r = listEl ? listEl.getBoundingClientRect() : rail.getBoundingClientRect();
-            return Math.max(fallback, Math.round((r.right || 76) + 10));
+            return Math.max(fallback, Math.round((r.right || 76) + 12));
         }
         return Math.max(fallback, 16);
+    };
+
+    const computeLeftGutterRect = ({ maxWidth = 360, minSaneWidth = 220 } = {}) => {
+        const left = getStageRailMinLeft(16);
+        const sheld = document.getElementById('sheld');
+        let width = Math.min(maxWidth, Math.max(minSaneWidth, window.innerWidth - left - 16));
+        if (sheld && sheld.offsetParent !== null) {
+            const sRect = sheld.getBoundingClientRect();
+            if (sRect.left > left + 120) {
+                const rightEdge = Math.round(sRect.left - 12);
+                width = Math.max(minSaneWidth, Math.min(maxWidth, rightEdge - left));
+            }
+        }
+        return { left, width };
     };
 
     const syncStageHudPosition = (forceDefault = false) => {
@@ -14966,22 +14980,10 @@ jQuery(async () => {
             } catch { /* ignore */ }
         }
 
-        const stageEl = document.getElementById('lodge-sprite-stage')
-            || document.getElementById('expression-holder')
-            || document.querySelector('.expression-holder');
-        const hudH = hud.offsetHeight || (stageHudCollapsed ? 34 : 122);
-        const hudW = hud.offsetWidth || 280;
-
-        if (stageEl && stageEl.offsetParent !== null && stageEl.style.display !== 'none') {
-            const rect = stageEl.getBoundingClientRect();
-            const topPos = Math.max(52, rect.top - hudH - 8);
-            const leftPos = Math.max(minLeft, Math.min(window.innerWidth - hudW - 8, rect.left));
-            hud.style.left = `${Math.round(leftPos)}px`;
-            hud.style.top = `${Math.round(topPos)}px`;
-        } else {
-            hud.style.left = `${Math.max(12, minLeft)}px`;
-            hud.style.top = '52px';
-        }
+        const gutter = computeLeftGutterRect({ maxWidth: 340, minSaneWidth: 220 });
+        hud.style.left = `${Math.round(gutter.left)}px`;
+        hud.style.top = '54px';
+        hud.style.width = `${Math.round(gutter.width)}px`;
     };
 
     const startStageHudEcgLoop = () => {
@@ -16210,20 +16212,21 @@ jQuery(async () => {
     // ==================== PHASE 8: SCENE CONTROL BAR, LOADOUTS, UNDO & CONTINUITY ====================
     const initPhase8SceneControl = () => {
         const RECT_KEY = 'nc_phase8_scene_bar_rect';
-        const defaultRect = { left: 16, top: 200, width: 390, height: 158, collapsed: false, visible: false };
+        const defaultRect = { left: 16, top: 210, width: 340, height: 0, collapsed: false, visible: false };
         const computeDefaultSceneRect = () => {
-            const minL = getStageRailMinLeft(12);
-            let topPos = 200;
+            const gutter = computeLeftGutterRect({ maxWidth: 360, minSaneWidth: 220 });
+            let topPos = 210;
             const hud = document.getElementById('lodge-stage-biometrics-hud');
             if (hud && hud.offsetParent !== null && hud.style.display !== 'none') {
                 const hRect = hud.getBoundingClientRect();
                 if (hRect.bottom > 0) {
-                    topPos = Math.max(52, Math.min(window.innerHeight - 180, Math.round(hRect.bottom + 12)));
+                    topPos = Math.max(54, Math.min(window.innerHeight - 180, Math.round(hRect.bottom + 12)));
                 }
             }
-            return { ...defaultRect, left: minL, top: topPos };
+            return { ...defaultRect, left: gutter.left, top: topPos, width: gutter.width, height: 0 };
         };
         let hasSavedPos = false;
+        let hasManualSize = false;
         const loadRect = () => {
             try {
                 const raw = localStorage.getItem(RECT_KEY);
@@ -16231,6 +16234,7 @@ jQuery(async () => {
                     const parsed = JSON.parse(raw);
                     if (parsed && typeof parsed.left === 'number' && typeof parsed.top === 'number') {
                         hasSavedPos = true;
+                        hasManualSize = Boolean(parsed.manualSize);
                         return { ...defaultRect, ...parsed };
                     }
                     return { ...computeDefaultSceneRect(), ...parsed };
@@ -16239,7 +16243,7 @@ jQuery(async () => {
             return computeDefaultSceneRect();
         };
         const saveRect = (r) => {
-            try { localStorage.setItem(RECT_KEY, JSON.stringify(r)); } catch { /* ignore */ }
+            try { localStorage.setItem(RECT_KEY, JSON.stringify({ ...r, manualSize: hasManualSize })); } catch { /* ignore */ }
         };
 
         let rect = loadRect();
@@ -16250,7 +16254,7 @@ jQuery(async () => {
         }
         $('#nc_phase8_scene_bar').remove();
         const $bar = $(`
-            <div id="nc_phase8_scene_bar" style="left:${rect.left}px;top:${rect.top}px;width:${rect.width}px;${rect.collapsed ? '' : `height:${rect.height}px;`}${rect.visible ? '' : 'display:none;'}">
+            <div id="nc_phase8_scene_bar" style="left:${rect.left}px;top:${rect.top}px;width:${rect.width}px;${(!rect.collapsed && rect.height > 0) ? `height:${rect.height}px;` : ''}${rect.visible ? '' : 'display:none;'}">
                 <div class="nc-p8-header" title="Drag to move">
                     <strong style="font-size:12px;letter-spacing:0.03em;">Scene Control</strong>
                     <div class="nc-p8-hdr-btns">
@@ -16350,11 +16354,19 @@ jQuery(async () => {
         });
         const clampFloatingWidgetsToRail = () => {
             syncStageHudPosition(false);
-            const minL = getStageRailMinLeft(8);
-            if (rect.left < minL) {
-                rect.left = minL;
-                $bar.css({ left: `${rect.left}px` });
-                saveRect(rect);
+            if (!hasSavedPos && !hasManualSize) {
+                const def = computeDefaultSceneRect();
+                rect.left = def.left;
+                rect.top = def.top;
+                rect.width = def.width;
+                $bar.css({ left: `${rect.left}px`, top: `${rect.top}px`, width: `${rect.width}px` });
+            } else {
+                const minL = getStageRailMinLeft(8);
+                if (rect.left < minL) {
+                    rect.left = minL;
+                    $bar.css({ left: `${rect.left}px` });
+                    saveRect(rect);
+                }
             }
         };
         $(window).off('nc:stage-rail-layout.ncClamp resize.ncClamp').on('nc:stage-rail-layout.ncClamp resize.ncClamp', clampFloatingWidgetsToRail);
@@ -16367,11 +16379,18 @@ jQuery(async () => {
         });
 
         if (typeof ResizeObserver !== 'undefined') {
+            let initObserved = false;
             new ResizeObserver(() => {
+                if (!initObserved) { initObserved = true; return; }
                 if (!rect.collapsed && $bar.is(':visible')) {
-                    rect.width = Math.round($bar.outerWidth());
-                    rect.height = Math.round($bar.outerHeight());
-                    saveRect(rect);
+                    const nw = Math.round($bar.outerWidth());
+                    const nh = Math.round($bar.outerHeight());
+                    if (Math.abs(nw - (rect.width || 0)) > 2 || Math.abs(nh - (rect.height || 0)) > 2) {
+                        rect.width = nw;
+                        rect.height = nh;
+                        hasManualSize = true;
+                        saveRect(rect);
+                    }
                 }
             }).observe($bar[0]);
         }
@@ -16380,14 +16399,17 @@ jQuery(async () => {
             rect.collapsed = !rect.collapsed;
             $bar.toggleClass('is-collapsed', rect.collapsed);
             $bar.find('#nc_p8_collapse').html(rect.collapsed ? '&#9656;' : '&#9662;');
-            if (!rect.collapsed) $bar.css('height', `${rect.height || 158}px`);
+            if (!rect.collapsed && rect.height > 0) $bar.css('height', `${rect.height}px`);
             saveRect(rect);
         });
         $bar.find('#nc_p8_reset').on('click', () => {
+            try { localStorage.removeItem(STAGE_HUD_POS_KEY); } catch { /* ignore */ }
+            syncStageHudPosition(true);
             const def = computeDefaultSceneRect();
             rect = { ...def, visible: true };
             hasSavedPos = false;
-            $bar.removeClass('is-collapsed').css({ left: `${rect.left}px`, top: `${rect.top}px`, width: `${rect.width}px`, height: `${rect.height}px` }).show();
+            hasManualSize = false;
+            $bar.removeClass('is-collapsed').css({ left: `${rect.left}px`, top: `${rect.top}px`, width: `${rect.width}px`, height: 'auto' }).show();
             $bar.find('#nc_p8_collapse').html('&#9662;');
             saveRect(rect);
         });
