@@ -3958,8 +3958,12 @@ dialog.lodge-lore-slots-dialog::backdrop {
     justify-content: center;
     background: rgba(7, 10, 18, 0.78);
     backdrop-filter: blur(4px);
-    z-index: 2147483647;
+    z-index: 10040;
     padding: 16px;
+}
+
+#toast-container {
+    z-index: 10090 !important;
 }
 
 .nexcore-native-modal {
