@@ -879,10 +879,11 @@ export function attachDbChatInterceptors(app, getPool) {
 }
 
 export function registerAdminTransferRoutes(router, getPool) {
-    const DATA_ROOTS = [
-        'E:\\sillytavern\\SillyTavern\\data',
-        'E:\\sillytavern\\SillyTavern2\\data',
-    ];
+    const envRoots = String(process.env.NEXCORE_TRANSFER_DATA_ROOTS || '')
+        .split(path.delimiter)
+        .map(s => s.trim())
+        .filter(Boolean);
+    const DATA_ROOTS = [...new Set([path.resolve(process.cwd(), 'data'), ...envRoots])];
     const SKIP_DIRS = new Set(['Backups', 'world-data']);
 
     const listDiskUsers = () => {

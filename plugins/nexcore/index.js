@@ -1549,7 +1549,7 @@ async function fetchOutfitMapByIds(db, outfitIds) {
  * Mounted by SillyTavern at /api/plugins/nexcore
  * @param {import('express').Router} router
  */
-const VERTEX_WIRE_LOG_DIR = 'E:\\sillytavern\\logs\\vertex-wire';
+const VERTEX_WIRE_LOG_DIR = String(process.env.NEXCORE_VERTEX_WIRE_LOG_DIR || '').trim() || path.join(process.cwd(), 'logs', 'vertex-wire');
 const VERTEX_WIRE_INDEX_FILE = path.join(VERTEX_WIRE_LOG_DIR, 'index.jsonl');
 const vertexWireAls = new AsyncLocalStorage();
 let vertexWireDebugEnabled = true;
@@ -6349,7 +6349,7 @@ Rules:
         }
     });
 
-    const SHARED_SPATIAL_IMG_DIR = '/home/dgbaker/sillytavern/shared_spatial_img';
+    const SHARED_SPATIAL_IMG_DIR = String(process.env.NEXCORE_SPATIAL_IMG_DIR || '').trim() || path.join(process.cwd(), 'public', 'img', 'spatial');
     const SPATIAL_IMG_EXTS = new Set(['.jpg', '.jpeg', '.png', '.webp', '.gif']);
 
     function scanSpatialGalleryFiles(folderFilter = '') {
@@ -9501,8 +9501,8 @@ Rules:
             const realmSlug = String(realmRow?.realm_slug || '').toLowerCase();
             const realmName = String(realmRow?.realm_name || '').toLowerCase();
 
-            // Resolve shared_spatial_img folder
-            const sharedBase = '/home/dgbaker/sillytavern/shared_spatial_img';
+            // Resolve shared spatial image folder
+            const sharedBase = SHARED_SPATIAL_IMG_DIR;
             let folderName = b.folder_filter ? String(b.folder_filter).trim() : '';
             if (!folderName) {
                 if (realmSlug.includes('baker') || realmName.includes('baker')) folderName = 'Baker_Lake';
@@ -11741,17 +11741,17 @@ Personality: ${c.card_personality}` : '';
         return outBuf;
     }
 
+    function getSiblingInstallRoot() {
+        const envSibling = String(process.env.NEXCORE_SIBLING_ROOT || '').trim();
+        if (!envSibling) return '';
+        return fs.existsSync(envSibling) ? path.resolve(envSibling) : '';
+    }
+
     function mirrorCharacterPngToSibling(pngPath, outBuf = null) {
         if (!pngPath || !fs.existsSync(pngPath)) return;
-        const cwdLower = process.cwd().toLowerCase();
-        if (cwdLower.includes('sillytavern3')) return;
-        const activeRoot = cwdLower.includes('sillytavern2')
-            ? 'E:\\sillytavern\\SillyTavern2'
-            : 'E:\\sillytavern\\SillyTavern';
-        const siblingRoot = cwdLower.includes('sillytavern2')
-            ? 'E:\\sillytavern\\SillyTavern'
-            : 'E:\\sillytavern\\SillyTavern2';
-        if (!fs.existsSync(siblingRoot)) return;
+        const siblingRoot = getSiblingInstallRoot();
+        if (!siblingRoot) return;
+        const activeRoot = path.resolve(process.cwd());
         const rel = path.relative(activeRoot, pngPath);
         if (!rel || rel.startsWith('..')) return;
         const siblingPath = path.join(siblingRoot, rel);
@@ -11769,10 +11769,10 @@ Personality: ${c.card_personality}` : '';
             return cachedDataCharDirs;
         }
         const dirs = [];
+        const siblingRoot = getSiblingInstallRoot();
         const dataRoots = [
             path.join(process.cwd(), 'data'),
-            'E:\\sillytavern\\SillyTavern2\\data',
-            'E:\\sillytavern\\SillyTavern\\data',
+            ...(siblingRoot ? [path.join(siblingRoot, 'data')] : []),
         ];
         const seenRoots = new Set();
         for (const dataRoot of dataRoots) {
@@ -12106,23 +12106,15 @@ Personality: ${c.card_personality}` : '';
     }
 
     function getSiblingExtSpriteDir(folderName) {
-        const cwdLower = process.cwd().toLowerCase();
-        if (cwdLower.includes('sillytavern3')) return '';
-        const siblingRoot = cwdLower.includes('sillytavern2')
-            ? 'E:\\sillytavern\\SillyTavern'
-            : 'E:\\sillytavern\\SillyTavern2';
-        if (!fs.existsSync(siblingRoot)) return '';
+        const siblingRoot = getSiblingInstallRoot();
+        if (!siblingRoot) return '';
         return path.join(siblingRoot, 'public', 'scripts', 'extensions', 'third-party', 'nexcore', 'sprites', folderName);
     }
 
     function getSiblingUserCharDir(req, folderName) {
-        const cwdLower = process.cwd().toLowerCase();
-        if (cwdLower.includes('sillytavern3')) return '';
-        const siblingRoot = cwdLower.includes('sillytavern2')
-            ? 'E:\\sillytavern\\SillyTavern'
-            : 'E:\\sillytavern\\SillyTavern2';
-        if (!fs.existsSync(siblingRoot)) return '';
-        const handle = req?.user?.profile?.handle || 'just-dave';
+        const siblingRoot = getSiblingInstallRoot();
+        if (!siblingRoot) return '';
+        const handle = req?.user?.profile?.handle || 'default-user';
         return path.join(siblingRoot, 'data', handle, 'characters', folderName);
     }
 
