@@ -12678,34 +12678,8 @@ Personality: ${c.card_personality}` : '';
 
     function buildDefaultSpriteEndpointsConfig() {
         return {
-            activeEndpointId: 'vertex-gemini-default',
+            activeEndpointId: 'aistudio-gemini-default',
             endpoints: [
-                {
-                    id: 'vertex-gemini-default',
-                    name: 'GCP Vertex AI (Gemini 2.5 Flash Image)',
-                    providerType: 'vertex_gemini',
-                    baseUrl: '',
-                    model: 'gemini-2.5-flash-image',
-                    projectId: '',
-                    location: 'global',
-                    authType: 'vertex_sa',
-                    secretRef: 'vertexai_service_account_json',
-                    apiKey: '',
-                    extraOptions: {},
-                },
-                {
-                    id: 'vertex-imagen-default',
-                    name: 'GCP Vertex AI (Imagen 3)',
-                    providerType: 'vertex_imagen',
-                    baseUrl: '',
-                    model: 'imagen-3.0-generate-002',
-                    projectId: '',
-                    location: 'us-central1',
-                    authType: 'vertex_sa',
-                    secretRef: 'vertexai_service_account_json',
-                    apiKey: '',
-                    extraOptions: {},
-                },
                 {
                     id: 'aistudio-gemini-default',
                     name: 'Google AI Studio (Gemini 2.5 Flash Image)',
@@ -12724,7 +12698,7 @@ Personality: ${c.card_personality}` : '';
                     name: 'OpenRouter (Image)',
                     providerType: 'custom_rest',
                     baseUrl: 'https://openrouter.ai/api/v1/chat/completions',
-                    model: 'google/gemini-2.5-flash-image-preview',
+                    model: 'google/gemini-2.5-flash-image',
                     projectId: '',
                     location: '',
                     authType: 'bearer',
@@ -13159,6 +13133,15 @@ Personality: ${c.card_personality}` : '';
                     .replace(/\{\{model\}\}/g, JSON.stringify(activeModel).slice(1, -1))
                     .replace(/\{\{seed\}\}/g, String(seed || 0));
                 bodyObj = JSON.parse(replaced);
+                if (firstAnchorB64 && !tplStr.includes('{{anchor_base64}}') && Array.isArray(bodyObj?.messages) && bodyObj.messages[0] && typeof bodyObj.messages[0].content === 'string') {
+                    bodyObj.messages[0].content = [
+                        { type: 'text', text: bodyObj.messages[0].content },
+                        { type: 'image_url', image_url: { url: `data:image/png;base64,${firstAnchorB64}` } },
+                    ];
+                }
+                if (aspectRatio && endpoint.includes('openrouter.ai') && !bodyObj.image_config) {
+                    bodyObj.image_config = { aspect_ratio: aspectRatio };
+                }
             } else {
                 bodyObj = {
                     model: activeModel,
@@ -13406,6 +13389,53 @@ Personality: ${c.card_personality}` : '';
                     return res.status(400).json({ ok: false, status: 401, error: 'API key is required (Needs API Key).' });
                 }
                 const parsedUrl = new URL(url);
+                if (parsedUrl.hostname.includes('openrouter.ai') || profile.secretRef === 'api_key_openrouter') {
+                    const keyRes = await fetch('https://openrouter.ai/api/v1/auth/key', {
+                        headers: { Authorization: `Bearer ${token}` },
+                    });
+                    if (!keyRes.ok) {
+                        const kTxt = await keyRes.text().catch(() => '');
+                        return res.status(keyRes.status).json({
+                            ok: false,
+                            status: keyRes.status,
+                            error: `OpenRouter API key rejected (HTTP ${keyRes.status}): ${kTxt.slice(0, 200)}`,
+                        });
+                    }
+                    const modelId = String(profile.model || '').trim();
+                    if (!modelId) {
+                        return res.status(400).json({ ok: false, status: 400, error: 'OpenRouter Model ID is required.' });
+                    }
+                    const modelsRes = await fetch('https://openrouter.ai/api/v1/models');
+                    if (!modelsRes.ok) {
+                        return res.status(modelsRes.status).json({
+                            ok: false,
+                            status: modelsRes.status,
+                            error: `Failed to verify OpenRouter models list (HTTP ${modelsRes.status}).`,
+                        });
+                    }
+                    const modelsData = await modelsRes.json().catch(() => null);
+                    const matched = Array.isArray(modelsData?.data) ? modelsData.data.find(m => m?.id === modelId) : null;
+                    if (!matched) {
+                        return res.status(404).json({
+                            ok: false,
+                            status: 404,
+                            error: `Model "${modelId}" was not found on OpenRouter's live models list.`,
+                        });
+                    }
+                    const outMods = matched?.architecture?.output_modalities;
+                    if (Array.isArray(outMods) && !outMods.includes('image')) {
+                        return res.status(400).json({
+                            ok: false,
+                            status: 400,
+                            error: `Model "${modelId}" does not support image output (output_modalities: ${outMods.join(', ')}).`,
+                        });
+                    }
+                    return res.json({
+                        ok: true,
+                        status: 200,
+                        message: `OpenRouter Key & Image Model Ready (${modelId})`,
+                    });
+                }
                 const up = await fetch(parsedUrl.origin, { method: 'HEAD' }).catch(() => null);
                 return res.json({
                     ok: true,
