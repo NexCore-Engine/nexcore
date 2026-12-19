@@ -36,6 +36,7 @@ done
 
 ST_DIR="${1:-}"
 if [ -z "$ST_DIR" ]; then
+    echo "Note: Directory paths are case-sensitive on Linux (e.g. /home/user/SillyTavern)."
     if [ -n "$DETECTED_ST" ]; then
         echo "Detected SillyTavern at: $DETECTED_ST"
         read -r -p "Press Enter to use detected path, or type a different path: " USER_ST
@@ -46,6 +47,10 @@ if [ -z "$ST_DIR" ]; then
 fi
 ST_DIR="${ST_DIR%/}"
 
+if [ ! -d "$ST_DIR" ]; then
+    echo "[ERROR] Directory '$ST_DIR' not found (check spelling and case-sensitivity). Aborting."
+    exit 1
+fi
 if [ ! -f "$ST_DIR/config.yaml" ]; then
     echo "[ERROR] Could not find config.yaml in '$ST_DIR'. Aborting."
     exit 1
@@ -104,8 +109,8 @@ echo "      This may take 30-60 seconds on first run..."
         I=$((I + 1))
         sleep 0.25
     done
-    wait "$NPM_PID"
-    NPM_RC=$?
+    NPM_RC=0
+    wait "$NPM_PID" || NPM_RC=$?
     END_TS=$(date +%s)
     ELAPSED=$((END_TS - START_TS))
     if [ "$NPM_RC" -eq 0 ]; then
