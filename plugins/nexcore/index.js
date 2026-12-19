@@ -12663,7 +12663,7 @@ Personality: ${c.card_personality}` : '';
                     providerType: 'vertex_gemini',
                     baseUrl: '',
                     model: 'gemini-2.5-flash-image',
-                    projectId: 'dave-baker-lore-project',
+                    projectId: '',
                     location: 'global',
                     authType: 'vertex_sa',
                     secretRef: 'vertexai_service_account_json',
@@ -12676,7 +12676,7 @@ Personality: ${c.card_personality}` : '';
                     providerType: 'vertex_imagen',
                     baseUrl: '',
                     model: 'imagen-3.0-generate-002',
-                    projectId: 'dave-baker-lore-project',
+                    projectId: '',
                     location: 'us-central1',
                     authType: 'vertex_sa',
                     secretRef: 'vertexai_service_account_json',
@@ -12696,6 +12696,22 @@ Personality: ${c.card_personality}` : '';
                     apiKey: '',
                     extraOptions: {},
                 },
+                {
+                    id: 'openrouter-image-default',
+                    name: 'OpenRouter (Image)',
+                    providerType: 'custom_rest',
+                    baseUrl: 'https://openrouter.ai/api/v1/chat/completions',
+                    model: 'google/gemini-2.5-flash-image-preview',
+                    projectId: '',
+                    location: '',
+                    authType: 'bearer',
+                    secretRef: 'api_key_openrouter',
+                    apiKey: '',
+                    extraOptions: {
+                        responsePath: 'choices[0].message.images[0].image_url.url',
+                        payloadTemplate: '{"model":"{{model}}","messages":[{"role":"user","content":"{{prompt}}"}],"modalities":["image","text"]}',
+                    },
+                },
             ],
         };
     }
@@ -12704,18 +12720,34 @@ Personality: ${c.card_personality}` : '';
         const defaults = buildDefaultSpriteEndpointsConfig();
         try {
             if (!fs.existsSync(SPRITE_ENDPOINTS_FILE)) {
-                fs.writeFileSync(SPRITE_ENDPOINTS_FILE, JSON.stringify(defaults, null, 2), { mode: 0o600 });
-                return defaults;
+                const seeded = { ...defaults, _seededOpenRouterPreset: true };
+                fs.writeFileSync(SPRITE_ENDPOINTS_FILE, JSON.stringify(seeded, null, 2), { mode: 0o600 });
+                return seeded;
             }
             const raw = fs.readFileSync(SPRITE_ENDPOINTS_FILE, 'utf8');
             const parsed = JSON.parse(raw);
             const list = Array.isArray(parsed?.endpoints) ? parsed.endpoints.filter(e => e && e.id && VALID_SPRITE_PROVIDERS.has(e.providerType)) : [];
             if (list.length === 0) {
-                fs.writeFileSync(SPRITE_ENDPOINTS_FILE, JSON.stringify(defaults, null, 2), { mode: 0o600 });
-                return defaults;
+                const seeded = { ...defaults, _seededOpenRouterPreset: true };
+                fs.writeFileSync(SPRITE_ENDPOINTS_FILE, JSON.stringify(seeded, null, 2), { mode: 0o600 });
+                return seeded;
+            }
+            let mutated = false;
+            if (!parsed?._seededOpenRouterPreset && !list.some(e => e.id === 'openrouter-image-default')) {
+                const openRouterPreset = defaults.endpoints.find(e => e.id === 'openrouter-image-default');
+                if (openRouterPreset) {
+                    list.push(openRouterPreset);
+                    mutated = true;
+                }
+            } else if (!parsed?._seededOpenRouterPreset) {
+                mutated = true;
             }
             const activeId = list.some(e => e.id === parsed?.activeEndpointId) ? parsed.activeEndpointId : list[0].id;
-            return { activeEndpointId: activeId, endpoints: list };
+            const result = { activeEndpointId: activeId, endpoints: list, _seededOpenRouterPreset: true };
+            if (mutated) {
+                fs.writeFileSync(SPRITE_ENDPOINTS_FILE, JSON.stringify(result, null, 2), { mode: 0o600 });
+            }
+            return result;
         } catch (err) {
             console.warn('[nexcore] Failed reading sprite-endpoints.json, using defaults:', err.message);
             return defaults;
@@ -12726,6 +12758,7 @@ Personality: ${c.card_personality}` : '';
         const clean = {
             activeEndpointId: String(cfg?.activeEndpointId || '').trim(),
             endpoints: Array.isArray(cfg?.endpoints) ? cfg.endpoints : [],
+            _seededOpenRouterPreset: true,
         };
         if (clean.endpoints.length > 0 && !clean.endpoints.some(e => e.id === clean.activeEndpointId)) {
             clean.activeEndpointId = clean.endpoints[0].id;
@@ -12734,23 +12767,24 @@ Personality: ${c.card_personality}` : '';
         return clean;
     }
 
-    function maskSpriteEndpoint(ep, { vertexConnected = false, geminiKeyReady = false } = {}) {
+    function maskSpriteEndpoint(ep, { vertexConnected = false, geminiKeyReady = false, openrouterKeyReady = false } = {}) {
         const rawKey = String(ep.apiKey || '').trim();
         let authReady = false;
-        let authLabel = 'Missing Auth';
+        let authLabel = 'Not Configured';
         if (ep.providerType === 'vertex_gemini' || ep.providerType === 'vertex_imagen') {
             authReady = vertexConnected;
-            authLabel = vertexConnected ? 'Vertex: Connected' : 'Vertex: Missing SA';
+            authLabel = vertexConnected ? 'Vertex: Connected' : 'Vertex: Not Configured';
         } else if (ep.providerType === 'aistudio_gemini') {
             authReady = Boolean(rawKey) || geminiKeyReady;
-            authLabel = authReady ? 'Key: Ready' : 'Key: Missing';
+            authLabel = authReady ? 'Key: Ready' : 'Needs API Key';
         } else if (ep.providerType === 'pixellab') {
             authReady = Boolean(rawKey);
-            authLabel = authReady ? 'Key: Ready' : 'Token: Missing';
+            authLabel = authReady ? 'Key: Ready' : 'Needs API Key';
         } else if (ep.providerType === 'custom_rest') {
             const authType = String(ep.authType || 'bearer').toLowerCase();
-            authReady = authType === 'none' || Boolean(rawKey);
-            authLabel = authType === 'none' ? 'No Auth' : (authReady ? 'Key: Ready' : 'Auth: Missing');
+            const usesOpenRouterSecret = ep.secretRef === 'api_key_openrouter';
+            authReady = authType === 'none' || Boolean(rawKey) || (usesOpenRouterSecret && openrouterKeyReady);
+            authLabel = authType === 'none' ? 'No Auth' : (authReady ? 'Key: Ready' : 'Needs API Key');
         }
         return {
             id: ep.id,
@@ -13081,7 +13115,10 @@ Personality: ${c.card_personality}` : '';
                 throw new Error(`[${profile.name}] Custom REST endpoint URL is empty.`);
             }
             const authType = String(profile.authType || 'bearer').toLowerCase();
-            const token = String(apiKeyOverride || profile.apiKey || '').trim();
+            let token = String(apiKeyOverride || profile.apiKey || '').trim();
+            if (!token && profile.secretRef === 'api_key_openrouter') {
+                token = await resolveOpenRouterApiKey(req).catch(() => '');
+            }
             const headers = { 'Content-Type': 'application/json' };
             if (authType === 'bearer' && token) {
                 headers.Authorization = `Bearer ${token}`;
@@ -13125,7 +13162,12 @@ Personality: ${c.card_personality}` : '';
             const respPath = String(profile.extraOptions?.responsePath || '').trim();
             let b64 = respPath ? extractByJsonPath(data, respPath) : undefined;
             if (!b64) {
-                b64 = data?.data?.[0]?.b64_json || data?.image || data?.images?.[0] || data?.base64;
+                b64 = data?.data?.[0]?.b64_json
+                    || data?.choices?.[0]?.message?.images?.[0]?.image_url?.url
+                    || data?.choices?.[0]?.message?.images?.[0]?.url
+                    || data?.image
+                    || data?.images?.[0]
+                    || data?.base64;
             }
             if (!b64 || typeof b64 !== 'string') {
                 throw new Error(`[${profile.name}] Custom REST response did not contain a base64 image at "${respPath || 'data[0].b64_json'}".`);
@@ -13146,13 +13188,15 @@ Personality: ${c.card_personality}` : '';
     router.get('/sprite-endpoints', async (req, res) => {
         try {
             const cfg = loadSpriteEndpointsConfig();
-            const [vertexCreds, geminiKey] = await Promise.all([
+            const [vertexCreds, geminiKey, openrouterKey] = await Promise.all([
                 resolveVertexServiceAccount(req).catch(() => null),
                 resolveGeminiApiKey(req).catch(() => ''),
+                resolveOpenRouterApiKey(req).catch(() => ''),
             ]);
             const authFlags = {
                 vertexConnected: Boolean(vertexCreds),
                 geminiKeyReady: Boolean(geminiKey),
+                openrouterKeyReady: Boolean(openrouterKey),
             };
             res.json({
                 ok: true,
@@ -13162,6 +13206,7 @@ Personality: ${c.card_personality}` : '';
                     vertexConnected: authFlags.vertexConnected,
                     vertexProject: vertexCreds?.projectId || '',
                     geminiKeyReady: authFlags.geminiKeyReady,
+                    openrouterKeyReady: authFlags.openrouterKeyReady,
                 },
             });
         } catch (err) {
@@ -13224,13 +13269,15 @@ Personality: ${c.card_personality}` : '';
                 saveSpriteEndpointsConfig(cfg);
             }
 
-            const [vertexCreds, geminiKey] = await Promise.all([
+            const [vertexCreds, geminiKey, openrouterKey] = await Promise.all([
                 resolveVertexServiceAccount(req).catch(() => null),
                 resolveGeminiApiKey(req).catch(() => ''),
+                resolveOpenRouterApiKey(req).catch(() => ''),
             ]);
             const authFlags = {
                 vertexConnected: Boolean(vertexCreds),
                 geminiKeyReady: Boolean(geminiKey),
+                openrouterKeyReady: Boolean(openrouterKey),
             };
             const updated = loadSpriteEndpointsConfig();
             res.json({
@@ -13327,12 +13374,20 @@ Personality: ${c.card_personality}` : '';
                 if (!url) {
                     return res.status(400).json({ ok: false, status: 400, error: 'Custom REST URL is required.' });
                 }
+                const authType = String(profile.authType || 'bearer').toLowerCase();
+                let token = String(profile.apiKey || '').trim();
+                if (!token && profile.secretRef === 'api_key_openrouter') {
+                    token = await resolveOpenRouterApiKey(req).catch(() => '');
+                }
+                if (authType !== 'none' && !token) {
+                    return res.status(400).json({ ok: false, status: 401, error: 'API key is required (Needs API Key).' });
+                }
                 const parsedUrl = new URL(url);
                 const up = await fetch(parsedUrl.origin, { method: 'HEAD' }).catch(() => null);
                 return res.json({
                     ok: true,
                     status: up?.status || 200,
-                    message: `Custom REST target reachable (${parsedUrl.host}, HTTP ${up?.status || 'OK'})`,
+                    message: `Endpoint reachable (${parsedUrl.host}, HTTP ${up?.status || 'OK'})`,
                 });
             }
 
@@ -13461,11 +13516,15 @@ Personality: ${c.card_personality}` : '';
                 ? `/api/plugins/nexcore/sprites/set-file/${encodeURIComponent(ctx.folderName)}/${encodeURIComponent(activeSetSlug)}/_anchor_ref.png?t=${Math.floor(fs.statSync(customAnchorFile).mtimeMs)}`
                 : null;
 
-            const vertexCreds = await resolveVertexServiceAccount(req).catch(() => null);
+            const [vertexCreds, openrouterKey] = await Promise.all([
+                resolveVertexServiceAccount(req).catch(() => null),
+                resolveOpenRouterApiKey(req).catch(() => ''),
+            ]);
             const epCfg = loadSpriteEndpointsConfig();
             const authFlags = {
                 vertexConnected: Boolean(vertexCreds),
                 geminiKeyReady: Boolean(geminiKey),
+                openrouterKeyReady: Boolean(openrouterKey),
             };
             res.json({
                 ok: true,
@@ -17768,8 +17827,6 @@ async function resolveGeminiApiKey(req) {
             req?.user?.directories?.root ? path.join(req.user.directories.root, 'secrets.json') : '',
             path.resolve(__dirname, '../../data/just-dave/secrets.json'),
             path.resolve(__dirname, '../../data/default-user/secrets.json'),
-            'E:\\sillytavern\\SillyTavern\\data\\just-dave\\secrets.json',
-            'E:\\sillytavern\\SillyTavern\\data\\default-user\\secrets.json',
         ].filter(Boolean);
 
         for (const secretsPath of candidatePaths) {
@@ -17791,6 +17848,47 @@ async function resolveGeminiApiKey(req) {
 
     // 3. Optional .env override/fallback
     const envKey = String(process.env.GEMINI_API_KEY || '').trim();
+    return envKey || '';
+}
+
+async function resolveOpenRouterApiKey(req) {
+    try {
+        if (req?.user?.directories) {
+            const { readSecret, SECRET_KEYS } = await import('../../src/endpoints/secrets.js');
+            const stKey = readSecret(req.user.directories, SECRET_KEYS?.OPENROUTER || 'api_key_openrouter');
+            if (typeof stKey === 'string' && stKey.trim()) {
+                return stKey.trim();
+            }
+        }
+    } catch (err) {
+        console.warn('[nexcore] readSecret(OPENROUTER) failed:', err.message);
+    }
+
+    try {
+        const candidatePaths = [
+            req?.user?.directories?.root ? path.join(req.user.directories.root, 'secrets.json') : '',
+            path.resolve(__dirname, '../../data/just-dave/secrets.json'),
+            path.resolve(__dirname, '../../data/default-user/secrets.json'),
+        ].filter(Boolean);
+
+        for (const secretsPath of candidatePaths) {
+            if (!fs.existsSync(secretsPath)) continue;
+            const secrets = JSON.parse(fs.readFileSync(secretsPath, 'utf8'));
+            const entry = secrets?.api_key_openrouter;
+            if (Array.isArray(entry) && entry.length > 0) {
+                const active = entry.find(item => item?.active && item?.value) || entry[entry.length - 1];
+                if (active?.value && String(active.value).trim()) {
+                    return String(active.value).trim();
+                }
+            } else if (typeof entry === 'string' && entry.trim()) {
+                return entry.trim();
+            }
+        }
+    } catch (err) {
+        console.warn('[nexcore] Failed reading OpenRouter key from secrets.json:', err.message);
+    }
+
+    const envKey = String(process.env.OPENROUTER_API_KEY || '').trim();
     return envKey || '';
 }
 

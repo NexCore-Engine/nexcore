@@ -9138,6 +9138,9 @@ async function openSpriteEngineModal(options = {}) {
                         </div>
                     </div>
                     <select id="lodge_lore_sprite_model" class="text_pole"></select>
+                    <div id="lodge_lore_sprite_ep_note" style="display:none;margin-top:4px;font-size:0.8em;color:#f3c677;line-height:1.3;">
+                        Chat LLMs (e.g., DeepSeek) don&apos;t generate images — configure a sprite endpoint below or click Upload Custom Anchor.
+                    </div>
                 </div>
                 <div id="lodge_lore_sprite_endpoints_drawer" class="lodge-lore-endpoints-drawer" style="display:none;grid-column:1 / -1;">
                     <div class="lodge-lore-endpoints-head">
@@ -9171,7 +9174,7 @@ async function openSpriteEngineModal(options = {}) {
                             </label>
                             <label data-ep-field="project">
                                 <span>GCP Project ID</span>
-                                <input id="lodge_lore_ep_project" class="text_pole" type="text" placeholder="dave-baker-lore-project" />
+                                <input id="lodge_lore_ep_project" class="text_pole" type="text" placeholder="your-gcp-project-id" />
                             </label>
                             <label data-ep-field="location">
                                 <span>GCP Location / Region</span>
@@ -9362,6 +9365,7 @@ async function openSpriteEngineModal(options = {}) {
     const $framing = $modal.find('#lodge_lore_sprite_framing');
     const $modelSelect = $modal.find('#lodge_lore_sprite_model');
     const $keyBadge = $modal.find('#lodge_lore_sprite_key_badge');
+    const $epNote = $modal.find('#lodge_lore_sprite_ep_note');
     const $epManageBtn = $modal.find('#lodge_lore_sprite_endpoints_btn');
     const $epDrawer = $modal.find('#lodge_lore_sprite_endpoints_drawer');
     const $epList = $modal.find('#lodge_lore_ep_list');
@@ -9597,11 +9601,13 @@ async function openSpriteEngineModal(options = {}) {
         const curId = $modelSelect.val() || activeSpriteEndpointId;
         const ep = spriteEndpointsList.find(e => e.id === curId);
         if (!ep) {
-            $keyBadge.text('No Endpoint').css('color', '#ff8e8e');
+            $keyBadge.text('Not Configured').css('color', '#ff8e8e');
+            $epNote.show();
             return;
         }
-        $keyBadge.text(ep.authLabel || (ep.authReady ? 'Ready' : 'Missing Auth'))
+        $keyBadge.text(ep.authLabel || (ep.authReady ? 'Ready' : 'Needs API Key'))
             .css('color', ep.authReady ? '#7ae5a2' : '#ff8e8e');
+        $epNote.toggle(!ep.authReady);
     };
 
     const syncEpFormVisibility = () => {
@@ -9625,7 +9631,7 @@ async function openSpriteEngineModal(options = {}) {
         $modal.find('#lodge_lore_ep_name').val(ep?.name || '');
         $modal.find('#lodge_lore_ep_provider').val(ep?.providerType || 'vertex_gemini');
         $modal.find('#lodge_lore_ep_model').val(ep?.model || 'gemini-2.5-flash-image');
-        $modal.find('#lodge_lore_ep_project').val(ep?.projectId || 'dave-baker-lore-project');
+        $modal.find('#lodge_lore_ep_project').val(ep?.projectId || '');
         $modal.find('#lodge_lore_ep_location').val(ep?.location || 'australia-southeast1');
         $modal.find('#lodge_lore_ep_url').val(ep?.baseUrl || '');
         $modal.find('#lodge_lore_ep_authtype').val(ep?.authType || 'bearer');
