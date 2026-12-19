@@ -5340,16 +5340,21 @@ async function openSearchArchiveModal() {
 
             for (const s of sessions) {
                 const badge = s.chat_type === 'group' ? 'Group' : 'Individual';
-                const checked = selectedSessions.has(s.chat_id) ? 'checked' : '';
+                const checked = !s.is_remote && selectedSessions.has(s.chat_id) ? 'checked' : '';
                 const dateRange = [s.first_date, s.last_date].filter(Boolean).map(d => escapeHtml(String(d))).join(' &rarr; ') || 'No date';
-                const orphanBadge = s.is_orphaned
-                    ? `<span style="display:inline-block;padding:1px 7px;border-radius:999px;font-size:10.5px;font-weight:600;background:rgba(239,68,68,0.16);border:1px solid rgba(239,68,68,0.45);color:#fca5a5;">Orphaned (Not on disk)</span>`
-                    : '';
+                const orphanBadge = s.is_remote
+                    ? `<span style="display:inline-block;padding:1px 7px;border-radius:999px;font-size:10.5px;font-weight:600;background:rgba(59,130,246,0.16);border:1px solid rgba(96,165,250,0.45);color:#93c5fd;">Remote (${escapeHtml(s.remote_instance || s.source_instance || 'other')})</span>`
+                    : (s.is_orphaned
+                        ? `<span style="display:inline-block;padding:1px 7px;border-radius:999px;font-size:10.5px;font-weight:600;background:rgba(239,68,68,0.16);border:1px solid rgba(239,68,68,0.45);color:#fca5a5;">Orphaned (Not on disk)</span>`
+                        : '');
+                const chkAttrs = s.is_remote
+                    ? `disabled data-remote="1" title="Owned by remote instance (${escapeHtml(s.remote_instance || s.source_instance || 'other')}) — excluded from bulk purge"`
+                    : checked;
                 const $card = $(`
                     <div class="lodge-lore-archive-card" data-chat-id="${escapeHtml(s.chat_id)}">
                         <div class="lodge-lore-archive-header" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
                             <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;min-width:0;">
-                                <input type="checkbox" class="nc-cl-sess-chk" data-chat-id="${escapeHtml(s.chat_id)}" ${checked} />
+                                <input type="checkbox" class="nc-cl-sess-chk" data-chat-id="${escapeHtml(s.chat_id)}" ${chkAttrs} />
                                 <span class="lodge-lore-archive-badge">[${badge}]</span>
                                 <b>${escapeHtml(s.group_or_char_name)}</b>
                                 ${orphanBadge}
@@ -5612,7 +5617,7 @@ async function openSearchArchiveModal() {
     $selectAll.on('change', function () {
         const checked = $(this).is(':checked');
         if (viewMode === 'sessions') {
-            $list.find('.nc-cl-sess-chk').each(function () {
+            $list.find('.nc-cl-sess-chk:not(:disabled)').each(function () {
                 const cid = String($(this).data('chat-id') || '');
                 $(this).prop('checked', checked);
                 if (checked && cid) selectedSessions.add(cid);

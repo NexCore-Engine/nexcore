@@ -11,7 +11,7 @@ import zlib from 'node:zlib';
 import express from 'express';
 import dotenv from 'dotenv';
 import mysql from 'mysql2/promise';
-import { attachDbChatInterceptors, registerAdminTransferRoutes } from './dbChatInterceptors.js';
+import { attachDbChatInterceptors, getNexcoreInstanceId, registerAdminTransferRoutes } from './dbChatInterceptors.js';
 import { createNexcorePool, detectDbDriver } from './db-adapter.js';
 import { ingestLegacyChats } from './ingest-legacy-chats.js';
 
@@ -1083,6 +1083,9 @@ async function ensureLoreSettingsTable(db) {
     try {
         await db.query(`CREATE INDEX IF NOT EXISTS idx_cs_realm_del_owner ON chat_sessions (realm_id, is_deleted, owner_key)`);
     } catch { /* ignore if unsupported or exists */ }
+    try {
+        await db.query(`ALTER TABLE chat_sessions ADD COLUMN source_instance VARCHAR(64) DEFAULT NULL`);
+    } catch { /* ignore if column already exists */ }
     })().catch((err) => {
         loreSettingsInitPromise = null;
         throw err;
@@ -8542,6 +8545,8 @@ Rules:
             const onlyOrphaned = String(req.query.orphaned || '0') === '1';
 
             const db = getPool();
+            await ensureLoreSettingsTable(db);
+            const currentInstance = getNexcoreInstanceId();
             const diskChatIds = collectDiskChatIds();
             const sessionMap = new Map();
 
@@ -8572,6 +8577,9 @@ Rules:
                         message_count: Number(r.message_count || 0),
                         first_date: r.first_date || r.first_created || null,
                         last_date: r.last_date || r.last_created || null,
+                        source_instance: null,
+                        is_remote: false,
+                        remote_instance: '',
                         is_deleted: false,
                         is_orphaned: !diskChatIds.has(cid.toLowerCase()),
                     });
@@ -8584,6 +8592,7 @@ Rules:
                         chat_name,
                         owner_type,
                         owner_key,
+                        source_instance,
                         message_count,
                         last_mes_at,
                         created_at,
@@ -8598,14 +8607,24 @@ Rules:
                     const prev = sessionMap.get(key);
                     const sCnt = Number(s.message_count || 0);
                     const isDel = Boolean(s.is_deleted);
+                    const onDisk = diskChatIds.has(key);
+                    const rowInst = String(s.source_instance || '').trim();
+                    const isRemote = !onDisk && Boolean(rowInst && rowInst !== currentInstance);
                     if (prev) {
                         prev.session_count = Math.max(prev.session_count, sCnt);
                         prev.message_count = Math.max(prev.archive_count, prev.session_count);
                         if (!prev.first_date && s.created_at) prev.first_date = s.created_at;
                         if (!prev.last_date && s.last_mes_at) prev.last_date = s.last_mes_at;
-                        if (isDel) {
+                        if (rowInst) prev.source_instance = rowInst;
+                        prev.is_remote = isRemote;
+                        prev.remote_instance = isRemote ? rowInst : '';
+                        if (isRemote) {
+                            prev.is_orphaned = false;
+                        } else if (isDel) {
                             prev.is_deleted = true;
                             prev.is_orphaned = true;
+                        } else {
+                            prev.is_orphaned = !onDisk;
                         }
                     } else {
                         sessionMap.set(key, {
@@ -8617,15 +8636,18 @@ Rules:
                             message_count: sCnt,
                             first_date: s.created_at || null,
                             last_date: s.last_mes_at || s.created_at || null,
+                            source_instance: rowInst || null,
+                            is_remote: isRemote,
+                            remote_instance: isRemote ? rowInst : '',
                             is_deleted: isDel,
-                            is_orphaned: isDel || !diskChatIds.has(key),
+                            is_orphaned: isRemote ? false : (isDel || !onDisk),
                         });
                     }
                 }
             } catch { /* optional table */ }
 
             const allSessions = [...sessionMap.values()];
-            const orphanedCount = allSessions.filter(s => s.is_orphaned).length;
+            const orphanedCount = allSessions.filter(s => s.is_orphaned && !s.is_remote).length;
             let filtered = allSessions;
             if (chatType === 'individual' || chatType === 'group') {
                 filtered = filtered.filter(s => s.chat_type === chatType);
@@ -8641,12 +8663,13 @@ Rules:
                     || s.group_or_char_name.toLowerCase().includes(q));
             }
             if (onlyOrphaned) {
-                filtered = filtered.filter(s => s.is_orphaned);
+                filtered = filtered.filter(s => s.is_orphaned && !s.is_remote);
             }
             filtered.sort((a, b) => String(b.last_date || '').localeCompare(String(a.last_date || '')));
 
             res.json({
                 ok: true,
+                instanceId: currentInstance,
                 diskFilesCount: diskChatIds.size,
                 total: filtered.length,
                 orphanedCount,

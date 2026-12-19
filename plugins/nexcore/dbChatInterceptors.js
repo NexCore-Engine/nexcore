@@ -1,7 +1,18 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import readline from 'node:readline';
+
+export function getNexcoreInstanceId() {
+    const envVal = String(process.env.NEXCORE_INSTANCE_ID || '').trim();
+    if (envVal) return envVal.slice(0, 64);
+    try {
+        const host = os.hostname();
+        if (host && String(host).trim()) return String(host).trim().slice(0, 64);
+    } catch { /* ignore */ }
+    return 'default';
+}
 
 function sha1(input) {
     return crypto.createHash('sha1').update(input).digest('hex');
@@ -231,12 +242,14 @@ async function upsertChatToDb(db, { ownerType, ownerKey, chatName, chatData, rea
             sessionId = makeSessionId(stUser, ownerType, ownerKey, chatName);
         }
 
+        const sourceInstance = getNexcoreInstanceId();
         await conn.query(
             `INSERT INTO chat_sessions
-             (session_id, st_user, realm_id, owner_type, owner_key, chat_name, chat_metadata_json, message_count, last_message_preview, last_mes_at, is_deleted)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)
+             (session_id, st_user, source_instance, realm_id, owner_type, owner_key, chat_name, chat_metadata_json, message_count, last_message_preview, last_mes_at, is_deleted)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)
              ON DUPLICATE KEY UPDATE
                st_user = VALUES(st_user),
+               source_instance = COALESCE(VALUES(source_instance), source_instance),
                realm_id = COALESCE(VALUES(realm_id), realm_id),
                chat_metadata_json = COALESCE(VALUES(chat_metadata_json), chat_metadata_json),
                message_count = VALUES(message_count),
@@ -246,6 +259,7 @@ async function upsertChatToDb(db, { ownerType, ownerKey, chatName, chatData, rea
             [
                 sessionId,
                 stUser,
+                sourceInstance,
                 realmId,
                 ownerType,
                 ownerKey.slice(0, 255),
