@@ -362,7 +362,7 @@ mysqldump -h 127.0.0.1 -u sillytavern -p --single-transaction --routines sillyta
 
 ## Sprint 10.2 Update — Interactive 2D Architectural Spatial Map
 
-- **Launch Spatial Map:** Click **Spatial Map** in either the **Knowledge Base** toolbar or **RP Roster -> Locations, Realms & World State** to view your realm's 2D architectural blueprint.
+- **Launch Spatial Map:** Click **2D Spatial Map** directly in **Extensions -> NexCore -> General Tools** (opens the Spatial Canvas directly without opening World Ledger behind it), or click **Spatial Map** in either the **World Ledger** toolbar or **RP Roster -> Locations, Realms & World State** to view your realm's 2D architectural blueprint.
 - **Floorplans & Direct Manipulation:**
   - Drag rooms to reposition `(X, Y)` coordinates (auto-saved to MariaDB), double-click buildings/wings to drill down into interior rooms, switch **Floor Z** levels (`+ New Floor`), toggle **Sight-Lines / Edges** and **Character Pins**, or click empty grid to **+ Plot Location Here**.
 
@@ -555,6 +555,7 @@ mysqldump -h 127.0.0.1 -u sillytavern -p --single-transaction --routines sillyta
 ## Phase 8 — Scene Control Bar, Turn Undo & Continuity Nudges
 
 - **Scene Control Bar:** Open/hide from **NexCore General Tools -> Scene Control Bar** (`#nc_p8_toggle_bar_btn`). You can drag the header to move it, resize it from the corner, collapse it, or reset its position.
+    - *Upgrading from an earlier build or seeing overlapping widgets?* Click **Reset Position** (`↺`) on **Scene Control** to auto-fit **Biometrics HUD**, **Scene Control**, and **2D Spatial Map Pop Out** cleanly inside the left gutter.
 - **Scene Loadouts:** Click **Save Current** to snapshot the active realm's time/weather, locations, and character outfits into a named preset, then select any preset and click **Apply** to switch scenes in one click.
 - **Undo Last Turn State:** Click **Undo Last Turn State** to revert the most recent Auto-Distill or Scene Loadout mutation (location, attire, environment, and newly distilled fragments).
 - **Soft Continuity Nudges:** After an AI reply, if a character's narrated outfit or location differs from their current DB state, a non-blocking banner appears with **Sync State to Narrative** (updates DB to match the story) or **Dismiss**.
@@ -562,10 +563,11 @@ mysqldump -h 127.0.0.1 -u sillytavern -p --single-transaction --routines sillyta
 
 ---
 
-## NexCore v1 — Stage Workspace
+## NexCore Workspace
 
-- **Toggle On/Off:** Open SillyTavern's **Extensions -> NexCore v1 — Stage Workspace** drawer and click **Toggle Stage Workspace** (or enable **Auto-launch on startup**).
-- **Left Fade-In Tool Rail & ST TopBar Pill:** SillyTavern's native top bar is hidden by default to keep the stage uncluttered. Hover the left edge (or click the **Pin** icon) to reveal quick-launch icons and the **ST TopBar** pill to expand/hide SillyTavern's native top bar anytime.
+- **Optional Companion Install:** Because the one-click installers only install NexCore core, add **NexCore Workspace** by copying `public/scripts/extensions/third-party/nexcore-v1-stage/` into `<SillyTavern>/public/scripts/extensions/third-party/nexcore-v1-stage/` *(folder name kept as `nexcore-v1-stage` for backward compatibility)*, then restarting SillyTavern.
+- **Toggle On/Off:** Open SillyTavern's **Extensions -> NexCore Workspace** drawer and click **Toggle NexCore Workspace** (or enable **Auto-launch on startup**).
+- **Left Fade-In Tool Rail & ST TopBar Pill:** SillyTavern's native top bar is hidden by default to keep the workspace uncluttered. Hover the left edge (or click the **Pin** icon) to reveal quick-launch icons (`Wardrobe`, `2D Spatial Map`, `World Ledger`, `Chat Ledger`, `Character Dossier`, `Sprites`, `Scene Loadouts`, `Concierge (Holly)`), the **ST TopBar** pill, and **Exit Workspace** at the bottom.
 - **Top Pill:** Drag the compact top pill (`NEXCORE — <Location> | Realm: <Realm> · <BPM>`) or toggle Stage / Group Queue from its quick buttons (the full ECG Biometrics HUD remains on the right).
 - **Floating & Dockable Group Queue:** Drag to move, resize from the corner, dock right, or collapse to a single pill; manage reply strategy, `Swap cards`, `Auto-Queue`, **Allow Self**, **Auto Mode** (turn delay), **Hide Muted Sprites**, force-next / mute / up / down, searchable A–Z `+ Add Member`, and drag-to-reorder. Double-click any member card to open their **Character Dossier** directly. `SPEAKING` clears on turn completion and `NEXT` advances dynamically.
 - **Stage Overlay & Transcript Pills:** Compact `♥ Somatic` pills appear below character messages alongside a sleek anchored, resizable stage sprite overlay.
@@ -580,11 +582,11 @@ mysqldump -h 127.0.0.1 -u sillytavern -p --single-transaction --routines sillyta
 - **Who Knows What (Fog of War):** In any **World Ledger (WL)** entry editor, set **Knowledge Visibility** to `Public`, `Witnessed Only`, or `Secret`, and check which characters know that fact. View the full matrix in **RP Roster -> Relationships & Knowledge**.
 - **Scene-Pacing Beat Nudges:** Enable in **General Config -> Automation & Defaults** (set Turn Threshold and Style: `Balanced`, `Escalate`, or `Breather`), and use **Nudge Beat** / **Reset Beat** in the **Scene Control** bar.
 
-### Top Stage HUD — `BIO: ON` / `BIO: OFF` Toggle
+### Top Workspace HUD — `BIO: ON` / `BIO: OFF` Toggle
 - In the top **NEXCORE** pill (`#nc_v1_top_pill`), click **`BIO: ON`** / **`BIO: OFF`** to show or hide the **BIO Readings** biometric waveform HUD (`#lodge-stage-biometrics-hud`). Your preference is saved in `localStorage` (`nc_v1_bio_hud_visible`).
 - When `BIO: ON` is active in a brand-new or 1-on-1 chat before `<somatic>` telemetry arrives, `#lodge-stage-biometrics-hud` displays a baseline reading (`72 BPM · Baseline · Waiting for <somatic> telemetry...`) and updates live as soon as telemetry is received.
 
-### Stage Shell — `/` Slash Command Palette
+### NexCore Workspace — `/` Slash Command Palette
 - Type `/` at the start of `#send_textarea` (or after a `|` pipe) to open the **NexCore Slash Command Palette** (`#nc_v1_slash_palette`).
 - Use the **Basic** (curated everyday commands) / **Advanced** (full `SlashCommandParser.commands` registry) header pills to switch views (persisted in `nc_v1_slash_mode`).
 - Search by command name, alias, description, or plain-English task keywords (e.g., `outfit`, `branch`, `narrate`). Navigate with `↑`/`↓`, insert with `Enter`/`Tab` (or click), and dismiss with `Esc`.
