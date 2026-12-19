@@ -1138,7 +1138,7 @@ async function savePersistedDebugSetting(db, key, value) {
 export const info = {
     id: 'nexcore',
     name: 'NexCore',
-    description: 'NexCore — Persistent World Engine (MariaDB) for SillyTavern',
+    description: 'NexCore — Persistent World Engine for SillyTavern',
 };
 
 /** @type {mysql.Pool | null} */
@@ -3771,12 +3771,13 @@ export async function init(router) {
             }
 
             const hollyDisclaimer = 'AI Concierge (Holly) Disclaimer: Holly is an in-app assistant persona powered by the external or local LLM you configure. Her responses—including troubleshooting steps, SQL queries, and diagnostic interpretations—are AI-generated and may be inaccurate or incomplete. Always verify suggested changes and maintain backups before running destructive database or file operations (such as DELETE, DROP, or Rewind DB). Holly is strictly a NexCore helper persona and does not provide professional IT, legal, medical, or financial advice. NexCore and its authors are not liable for actions taken based on AI-generated outputs.';
+            const engineLabel = getPool()?.driver === 'sqlite' ? 'SQLite' : 'MariaDB';
             const outBuf = writeCharacterCardToPng(targetPath, {
                 name: 'Holly (NexCore Concierge)',
                 description: `Holly is the engine-backed NexCore v2.0 AI Concierge & Live Diagnostic Troubleshooter. She answers how-to questions using the isolated NexCore Guide system realm and verifies live database state (wardrobes, attire slots, sprite links, 2D spatial nodes, props, and realms) using [[DB_QUERY: ...]] diagnostics instead of guessing.\n\n${hollyDisclaimer}`,
                 personality: 'Sharp, helpful, organized, concise, technically accurate, and friendly.',
-                scenario: 'Inside SillyTavern with NexCore v2.0 active. Whenever the user asks about a character wardrobe, spatial map, props, or realm health, emit [[DB_QUERY: action="diagnose_wardrobe" name="..."]], [[DB_QUERY: action="diagnose_spatial" realm="..."]], or [[DB_QUERY: action="diagnose_realm"]] to inspect real MariaDB rows.',
-                first_mes: `*Holly adjusts her glasses and taps the live NexCore console beside you.* "Hey! I'm Holly, your NexCore Concierge. Ask me how any NexCore feature works\u2014or ask me to diagnose a character's wardrobe, spatial floorplan, room props, or realm health and I'll inspect your live MariaDB state directly."\n\n> **AI Concierge (Holly) Disclaimer:** Holly is an in-app assistant persona powered by the external or local LLM you configure. Her responses—including troubleshooting steps, SQL queries, and diagnostic interpretations—are AI-generated and may be inaccurate or incomplete. Always verify suggested changes and maintain backups before running destructive database or file operations (such as \`DELETE\`, \`DROP\`, or \`Rewind DB\`). Holly is strictly a NexCore helper persona and does not provide professional IT, legal, medical, or financial advice. NexCore and its authors are not liable for actions taken based on AI-generated outputs.`,
+                scenario: `Inside SillyTavern with NexCore v2.0 active. Whenever the user asks about a character wardrobe, spatial map, props, or realm health, emit [[DB_QUERY: action="diagnose_wardrobe" name="..."]], [[DB_QUERY: action="diagnose_spatial" realm="..."]], or [[DB_QUERY: action="diagnose_realm"]] to inspect real ${engineLabel} rows.`,
+                first_mes: `*Holly adjusts her glasses and taps the live NexCore console beside you.* "Hey! I'm Holly, your NexCore Concierge. Ask me how any NexCore feature works\u2014or ask me to diagnose a character's wardrobe, spatial floorplan, room props, or realm health and I'll inspect your live ${engineLabel} state directly."\n\n> **AI Concierge (Holly) Disclaimer:** Holly is an in-app assistant persona powered by the external or local LLM you configure. Her responses—including troubleshooting steps, SQL queries, and diagnostic interpretations—are AI-generated and may be inaccurate or incomplete. Always verify suggested changes and maintain backups before running destructive database or file operations (such as \`DELETE\`, \`DROP\`, or \`Rewind DB\`). Holly is strictly a NexCore helper persona and does not provide professional IT, legal, medical, or financial advice. NexCore and its authors are not liable for actions taken based on AI-generated outputs.`,
                 tags: ['NexCore', 'Concierge', 'Diagnostics'],
             });
             if (!outBuf) {
@@ -5060,7 +5061,8 @@ export async function init(router) {
                     }
                     const dq = await executeDirectorQuery(db, preTurnQuery, { allowDirectorBooth: allowDirectorBooth || isHollyActive });
                     if (dq?.formattedText) {
-                        tier1Sections.unshift(`[DIRECTOR DATABASE RESULT — LIVE MARIADB]\n${dq.formattedText}`);
+                        const dqEngineUpper = getPool()?.driver === 'sqlite' ? 'SQLITE' : 'MARIADB';
+                        tier1Sections.unshift(`[DIRECTOR DATABASE RESULT — LIVE ${dqEngineUpper}]\n${dq.formattedText}`);
                         if (consoleDebugLoggingEnabled) {
                             console.log(`[nexcore] Pre-turn DB intercept -> action=${dq.action} rows=${dq.rowCount}`);
                         }
@@ -5079,7 +5081,7 @@ export async function init(router) {
                         return `- ${rr.display_name} | ${role} | ${estate}`;
                     });
                     tier1Sections.push(
-                        `[Active Scene Cast — Live MariaDB]\n` +
+                        `[Active Scene Cast — Live ${getPool()?.driver === 'sqlite' ? 'SQLite' : 'MariaDB'}]\n` +
                         `Scoped to active cast & recently mentioned characters (use [[DB_QUERY: roster | realm="..."]] for full realm rosters):\n` +
                         rosterLines.join('\n'),
                     );
@@ -5095,7 +5097,7 @@ export async function init(router) {
             const directorCapability = directorBoothActive
                 ? `[LIVE DATABASE QUERY CAPABILITY — MANDATORY ANTI-GUESSING RULE]\n` +
                   `You MUST NEVER guess, improvise, or invent estate rosters, character counts, current locations, equipped outfits, or prior story beats when brainstorming, pitching plots, or answering questions—even in-character.\n` +
-                  `Whenever any character's status, attire, location, estate roster, or past scene detail is relevant or uncertain, you MUST immediately output ONE exact tag on its own line and STOP GENERATING IMMEDIATELY after the closing \`]]\` (write nothing after \`]]\`) so the system can inject the live MariaDB result before you finish your reply. If \`[DIRECTOR DATABASE RESULT — LIVE MARIADB]\` is already injected in your prompt, do NOT emit another tag—answer directly using those live results:\n` +
+                  `Whenever any character's status, attire, location, estate roster, or past scene detail is relevant or uncertain, you MUST immediately output ONE exact tag on its own line and STOP GENERATING IMMEDIATELY after the closing \`]]\` (write nothing after \`]]\`) so the system can inject the live ${getPool()?.driver === 'sqlite' ? 'SQLite' : 'MariaDB'} result before you finish your reply. If \`[DIRECTOR DATABASE RESULT — LIVE ${getPool()?.driver === 'sqlite' ? 'SQLITE' : 'MARIADB'}]\` is already injected in your prompt, do NOT emit another tag—answer directly using those live results:\n` +
                   `- [[DB_QUERY: fragment | id="11310"]]\n` +
                   `- [[DB_QUERY: roster | realm="Default World"]]\n` +
                   `- [[DB_QUERY: character | name="Dakota"]]\n` +
@@ -5200,7 +5202,7 @@ export async function init(router) {
                     '[nexcore] === FULL PROMPT PAYLOAD ===',
                     `--- TIER 1 (${tier1Prompt.length} chars) ---\n${tier1Prompt || '(empty)'}`,
                     `--- AGENCY + DB CAPABILITY (Depth 1) ---\n${[agencyDirective, directorCapability].filter(Boolean).join('\n\n') || '(empty)'}`,
-                    `--- AUTHOR'S NOTES (MariaDB) ---\n${anDump}`,
+                    `--- AUTHOR'S NOTES (${getPool()?.driver === 'sqlite' ? 'SQLite' : 'MariaDB'}) ---\n${anDump}`,
                     `--- TIER 2 RELATED INFO (${tier2RelatedInfo.length} chars) ---\n${tier2RelatedInfo || '(empty)'}`,
                     `--- TIER 3 EPISODIC MEMORY (${tier3EpisodicMemory.length} chars) ---\n${tier3EpisodicMemory || '(empty)'}`,
                     '[nexcore] === END FULL PROMPT PAYLOAD ===',
