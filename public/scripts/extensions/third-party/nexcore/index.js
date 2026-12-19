@@ -12043,6 +12043,9 @@ async function openWardrobeModal(options = {}) {
             const wdData = await wdRes.json();
             allCharacters = charData.characters || [];
             allOutfits = wdData.outfits || [];
+            if (typeof wdData.catalog_total === 'number') {
+                $modal.find('#lodge_lore_boutique_total').text(wdData.catalog_total.toLocaleString());
+            }
 
             refreshWardrobeCharDropdowns();
             if (!preselectApplied && targetCharacterName) {

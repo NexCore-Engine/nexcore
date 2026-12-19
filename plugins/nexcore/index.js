@@ -3088,7 +3088,7 @@ export async function init(router) {
                    e.entity_id,
                    e.display_name,
                    e.character_key,
-                   LEFT(COALESCE(e.summary, ''), 120) AS bio_snippet,
+                   SUBSTR(COALESCE(e.summary, ''), 1, 120) AS bio_snippet,
                    MAX(CASE WHEN rel.predicate = 'currently_located_in' THEN COALESCE(loc.display_name, rel.notes) END) AS location,
                    MAX(CASE WHEN rel.predicate = 'assigned_to' THEN rel.notes END) AS role_assigned,
                    MAX(CASE WHEN rel.predicate = 'currently_wearing' THEN COALESCE(wo.outfit_name, rel.notes) END) AS wearing
@@ -3167,7 +3167,7 @@ export async function init(router) {
                 const dbClause = allowDirectorBooth ? '' : 'AND (lf.realm_id IS NULL OR lf.realm_id <> 5)';
                 const fragLimit = (allow_cross_realm || isAllRealms) ? 12 : 5;
                 const [frags] = await db.query(
-                    `SELECT lf.fragment_id, lf.title, rm.realm_name, LEFT(lf.content, 260) AS snippet
+                    `SELECT lf.fragment_id, lf.title, rm.realm_name, SUBSTR(lf.content, 1, 260) AS snippet
                      FROM lore_fragments lf
                      LEFT JOIN realms rm ON rm.realm_id = lf.realm_id
                      JOIN fragment_entity_map fem ON fem.fragment_id = lf.fragment_id
@@ -3206,7 +3206,7 @@ export async function init(router) {
             }
             params.push(requestedLimit, requestedOffset);
             const [wRows] = await db.query(
-                `SELECT e.display_name, wo.outfit_name, wo.category, LEFT(wo.outfit_description, 220) AS desc_snip,
+                `SELECT e.display_name, wo.outfit_name, wo.category, SUBSTR(wo.outfit_description, 1, 220) AS desc_snip,
                         MAX(CASE WHEN rel.predicate = 'currently_wearing' AND rel.notes = CONCAT('outfit:', wo.outfit_id) THEN 1 ELSE 0 END) AS is_equipped
                  FROM wardrobe_outfits wo
                  JOIN entities e ON e.entity_id = wo.entity_id
@@ -3322,7 +3322,7 @@ export async function init(router) {
                 scoreParams.push(`%${single}%`, `%${single}%`, `%${single}%`);
             }
             const [lRows] = await db.query(
-                `SELECT lf.fragment_id, lf.realm_id, r.realm_name, lf.fragment_type, lf.title, LEFT(lf.content, 350) AS snippet,
+                `SELECT lf.fragment_id, lf.realm_id, r.realm_name, lf.fragment_type, lf.title, SUBSTR(lf.content, 1, 350) AS snippet,
                         (${scoreExpr}) AS match_score
                  FROM lore_fragments lf
                  LEFT JOIN realms r ON r.realm_id = lf.realm_id
@@ -3361,7 +3361,7 @@ export async function init(router) {
             }
             const selectParams = scoreExpr.includes('?') ? [params[0], ...params] : params;
             const [aRows] = await db.query(
-                `SELECT chat_type, chat_id, group_or_char_name, message_index, sender_name, send_date, LEFT(content, 240) AS snippet, ${scoreExpr}
+                `SELECT chat_type, chat_id, group_or_char_name, message_index, sender_name, send_date, SUBSTR(content, 1, 240) AS snippet, ${scoreExpr}
                  FROM chat_archive
                  WHERE ${conds.join(' AND ')}
                  ORDER BY ${orderExpr}
@@ -3385,7 +3385,7 @@ export async function init(router) {
             conds.push('(MATCH(cm.mes) AGAINST(? IN NATURAL LANGUAGE MODE) OR cm.mes LIKE ? OR cs.owner_key LIKE ?)');
             params.push(q, `%${q}%`, `%${q}%`);
             const [cRows] = await db.query(
-                `SELECT cs.owner_key, cs.chat_name, cm.mes_index, cm.name AS speaker, LEFT(cm.mes, 240) AS snippet
+                `SELECT cs.owner_key, cs.chat_name, cm.mes_index, cm.name AS speaker, SUBSTR(cm.mes, 1, 240) AS snippet
                  FROM chat_messages cm
                  JOIN chat_sessions cs ON cs.session_id = cm.session_id
                  WHERE ${conds.join(' AND ')}
@@ -4280,7 +4280,7 @@ export async function init(router) {
                 fragWhere.push(`(f.is_archived_arc = 0 OR f.fragment_type = 'character_growth')`);
             }
             // Recap Guard in SQL: exclude scene_recap and >1800 char dumps unless character_growth
-            fragWhere.push(`((f.fragment_type <> 'scene_recap' AND CHAR_LENGTH(f.content) <= 1800) OR f.fragment_type = 'character_growth')`);
+            fragWhere.push(`((f.fragment_type <> 'scene_recap' AND LENGTH(f.content) <= 1800) OR f.fragment_type = 'character_growth')`);
 
             // Candidate pre-filter before GROUP_CONCAT entity join
             const candOr = [
@@ -15074,7 +15074,12 @@ router.get('/locations/:id/fragment', async (req, res) => {
                 WHERE w.is_active = 1
                 ORDER BY COALESCE(e.display_name, 'ZZZ_Shared') ASC, w.outfit_name ASC
             `);
-            res.json({ ok: true, count: rows.length, outfits: rows });
+            let catalogTotal = 0;
+            try {
+                const [[catRow]] = await db.query(`SELECT COUNT(*) AS cnt FROM boutique_catalog WHERE is_active = 1`);
+                catalogTotal = Number(catRow?.cnt || 0);
+            } catch { /* optional table */ }
+            res.json({ ok: true, count: rows.length, catalog_total: catalogTotal, outfits: rows });
         } catch (err) {
             console.error('[nexcore] GET /wardrobe error:', err);
             res.status(500).json({ ok: false, error: err.message });
@@ -15353,7 +15358,7 @@ router.get('/locations/:id/fragment', async (req, res) => {
         const [targets] = await db.query(
             `SELECT e.entity_id, e.character_key, e.slug, e.display_name, e.home_realm_id,
                     COALESCE(r.realm_name, 'Default World') AS realm_name,
-                    LEFT(COALESCE(e.summary, ''), 400) AS bio
+                    SUBSTR(COALESCE(e.summary, ''), 1, 400) AS bio
              FROM entities e
              LEFT JOIN realms r ON r.realm_id = e.home_realm_id
              WHERE ${conds.join(' AND ')}
@@ -16611,7 +16616,7 @@ router.get('/locations/:id/fragment', async (req, res) => {
                     a.archived_reason,
                     a.archived_at,
                     lf.title AS frag_title,
-                    LEFT(COALESCE(lf.content, ''), 180) AS frag_snippet,
+                    SUBSTR(COALESCE(lf.content, ''), 1, 180) AS frag_snippet,
                     r.realm_name AS frag_realm_name,
                     e.display_name AS entity_name,
                     er_home.realm_name AS entity_home_realm_name

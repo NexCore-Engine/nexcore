@@ -31,9 +31,17 @@ function expandBulkValues(sql, params) {
 }
 
 function translateMysqlCreateTable(sql) {
-    return sql
+    let out = sql
+        .replace(/`([A-Za-z0-9_]+)`/g, '$1')
+        .replace(/\bGENERATED\s+ALWAYS\s+AS\s*\([^;]*?\)\s*(?:STORED|VIRTUAL)?/gi, '')
+        .replace(/\bENUM\s*\([^)]*\)/gi, 'TEXT')
+        .replace(/\bSET\s*\([^)]*\)/gi, 'TEXT')
+        .replace(/\bCHARACTER\s+SET\s+\S+/gi, '')
+        .replace(/\bCOLLATE\s+\S+/gi, '')
+        .replace(/\bcurrent_timestamp\(\)/gi, 'CURRENT_TIMESTAMP')
         .replace(/\bINT\s+(?:UNSIGNED\s+)?AUTO_INCREMENT\s+PRIMARY\s+KEY\b/gi, 'INTEGER PRIMARY KEY AUTOINCREMENT')
         .replace(/\bBIGINT(?:\(\d+\))?\s+(?:UNSIGNED\s+)?AUTO_INCREMENT\s+PRIMARY\s+KEY\b/gi, 'INTEGER PRIMARY KEY AUTOINCREMENT')
+        .replace(/\b(?:BIG)?INT(?:\(\d+\))?\s+(?:UNSIGNED\s+)?NOT\s+NULL\s+AUTO_INCREMENT\b/gi, 'INTEGER PRIMARY KEY AUTOINCREMENT')
         .replace(/\bTINYINT\(\d+\)/gi, 'INTEGER')
         .replace(/\bINT\(\d+\)/gi, 'INTEGER')
         .replace(/\bBIGINT\(\d+\)/gi, 'INTEGER')
@@ -42,8 +50,16 @@ function translateMysqlCreateTable(sql) {
         .replace(/\bDATETIME\b|\bTIMESTAMP\b/gi, 'TEXT')
         .replace(/\bDECIMAL\([^)]+\)/gi, 'REAL')
         .replace(/\bON\s+UPDATE\s+CURRENT_TIMESTAMP\b/gi, '')
-        .replace(/,\s*(?:UNIQUE\s+)?(?:KEY|INDEX)\s+`?[A-Za-z0-9_]+`?\s*\([^)]+\)/gi, '')
-        .replace(/\)\s*ENGINE=[\s\S]*$/i, ')');
+        .replace(/,\s*CONSTRAINT\s+[A-Za-z0-9_]+\s+FOREIGN\s+KEY\s*\([^)]+\)\s*REFERENCES\s+[^\n,)]+\([^)]+\)(?:\s+ON\s+(?:DELETE|UPDATE)\s+(?:CASCADE|SET\s+NULL|RESTRICT|NO\s+ACTION))*/gi, '')
+        .replace(/,\s*(?:UNIQUE\s+|FULLTEXT\s+)?(?:KEY|INDEX)\s+[A-Za-z0-9_]+\s*\([^)]+\)/gi, '')
+        .replace(/\)\s*ENGINE=[\s\S]*$/i, ')')
+        .replace(/,\s*\)/g, '\n)');
+
+    if (/\bINTEGER\s+PRIMARY\s+KEY\s+AUTOINCREMENT\b/i.test(out)) {
+        out = out.replace(/,\s*PRIMARY\s+KEY\s*\([^)]+\)/gi, '');
+        out = out.replace(/,\s*\)/g, '\n)');
+    }
+    return out;
 }
 
 function translateGroupConcat(sql) {
@@ -145,6 +161,15 @@ async function createSqlitePool(sqlitePath) {
     db.function('CONCAT', (...args) => args.map(a => (a === null || a === undefined ? '' : String(a))).join(''));
     db.function('NOW', () => new Date().toISOString().slice(0, 19).replace('T', ' '));
     db.function('CHAR_LENGTH', (s) => (s === null || s === undefined ? 0 : String(s).length));
+    db.function('LEFT', (s, n) => (s === null || s === undefined ? '' : String(s).slice(0, Math.max(0, Number(n) || 0))));
+    db.function('JSON_UNQUOTE', (s) => {
+        if (s === null || s === undefined) return null;
+        const str = String(s);
+        if (str.startsWith('"') && str.endsWith('"')) {
+            try { return JSON.parse(str); } catch { return str.slice(1, -1); }
+        }
+        return str;
+    });
     db.function('IF', (cond, a, b) => (cond ? a : b));
     db.function('SUBSTRING_INDEX', (str, delim, count) => {
         if (str === null || str === undefined) return '';
@@ -156,7 +181,21 @@ async function createSqlitePool(sqlitePath) {
         return c > 0 ? parts.slice(0, c).join(d) : parts.slice(c).join(d);
     });
 
-    // Minimal core bootstrap for zero-config SQLite mode
+    // Full schema bootstrap from schema.sql (plus core fallback)
+    const schemaPath = path.join(__dirname, 'schema.sql');
+    if (fs.existsSync(schemaPath)) {
+        const rawSchema = fs.readFileSync(schemaPath, 'utf8');
+        const createBlocks = rawSchema.match(/CREATE\s+TABLE\s+IF\s+NOT\s+EXISTS\s+[\s\S]*?;/gi) || [];
+        for (const blk of createBlocks) {
+            try {
+                db.exec(translateMysqlCreateTable(blk));
+            } catch (err) {
+                console.warn('[nexcore/sqlite] schema.sql table init note:', err.message);
+            }
+        }
+    }
+
+    // Minimal core bootstrap + default realms for zero-config SQLite mode
     db.exec(`
         CREATE TABLE IF NOT EXISTS realms (
             realm_id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -250,6 +289,19 @@ async function createSqlitePool(sqlitePath) {
         INSERT OR IGNORE INTO realm_environment (realm_id, in_world_datetime, time_of_day, weather_summary, temperature_c, ambient_lighting, minutes_per_turn)
         VALUES (1, '2026-10-18 19:30:00', 'evening', 'Clear & Crisp', 16, 'Warm interior lamplight', 5);
     `);
+
+    // Ensure Phase 9 lore_fragments columns exist on both fresh and pre-existing SQLite DBs
+    try {
+        const lfCols = new Set(db.prepare('PRAGMA table_info(lore_fragments)').all().map(c => c.name));
+        if (!lfCols.has('known_by_json')) {
+            db.exec('ALTER TABLE lore_fragments ADD COLUMN known_by_json TEXT NULL;');
+        }
+        if (!lfCols.has('visibility_scope')) {
+            db.exec("ALTER TABLE lore_fragments ADD COLUMN visibility_scope TEXT NOT NULL DEFAULT 'public';");
+        }
+    } catch (err) {
+        console.warn('[nexcore/sqlite] lore_fragments migration note:', err.message);
+    }
 
     const runQuery = async (rawSql, rawParams = []) => {
         const rawTrim = String(rawSql || '').trim();
