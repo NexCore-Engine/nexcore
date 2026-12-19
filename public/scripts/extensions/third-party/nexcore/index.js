@@ -2043,8 +2043,12 @@ async function openSpatialMiniWidget({ realmId = null, parentId = null, posZ = 0
     let initH = hasValidSaved ? Math.min(vh - 24, Math.max(180, Number(savedRect.height) || defaultH)) : defaultH;
     let initL = hasValidSaved ? Math.min(Math.max(gutter.left, Number(savedRect.left)), Math.max(8, vw - initW - 8)) : gutter.left;
     let initT = hasValidSaved ? Math.min(Math.max(8, Number(savedRect.top)), Math.max(8, vh - initH - 8)) : defaultTop;
-    if (initL < gutter.left + gutter.width && initL + initW > gutter.left + gutter.width) {
-        initW = Math.max(200, gutter.left + gutter.width - initL);
+    if (initL < gutter.left + gutter.width) {
+        initT = Math.max(defaultTop, initT);
+        if (initL + initW > gutter.left + gutter.width) {
+            initW = Math.max(200, gutter.left + gutter.width - initL);
+        }
+        initH = Math.min(initH, Math.max(180, vh - initT - 16));
     }
 
     const $w = $(`
@@ -2061,8 +2065,8 @@ async function openSpatialMiniWidget({ realmId = null, parentId = null, posZ = 0
                 <div class="nc-spatial-floors" id="nc_spm_floors_bar" style="flex-shrink:0;"></div>
             </div>
             <div class="nc-spatial-viewport" id="nc_spm_viewport">
-                <img id="nc_spm_backdrop_img" class="nc-spatial-backdrop" alt="" style="display:none;opacity:0.45;" />
                 <div class="nc-spatial-stage" id="nc_spm_stage">
+                    <img id="nc_spm_backdrop_img" alt="" style="display:none;position:absolute;left:0;top:0;width:820px;height:540px;object-fit:contain;pointer-events:none;z-index:0;opacity:0.45;" />
                     <svg class="nc-spatial-edge-svg" id="nc_spm_edge_svg"></svg>
                 </div>
             </div>
@@ -2207,22 +2211,9 @@ async function openSpatialMiniWidget({ realmId = null, parentId = null, posZ = 0
         const newW = r.width;
         const newH = r.height;
         if (newW <= 0 || newH <= 0) return;
-        if (!didInitialFit && lastData) {
+        if (lastData) {
             fitMiniToViewport();
             didInitialFit = true;
-        } else if (prevVpW > 0 && prevVpH > 0 && (Math.abs(newW - prevVpW) > 0.5 || Math.abs(newH - prevVpH) > 0.5)) {
-            const scaleRatio = Math.min(newW / prevVpW, newH / prevVpH);
-            if (scaleRatio > 0 && Number.isFinite(scaleRatio)) {
-                zoom = Math.min(2.5, Math.max(0.25, zoom * scaleRatio));
-                panX = newW / 2 + (panX - prevVpW / 2) * scaleRatio;
-                panY = newH / 2 + (panY - prevVpH / 2) * scaleRatio;
-                applyTransform();
-                applyMiniBackdrop();
-            }
-        } else if (prevVpW === 0 && prevVpH === 0) {
-            panX = Math.round(newW / 2);
-            panY = Math.round(newH / 2);
-            applyTransform();
         }
         prevVpW = newW;
         prevVpH = newH;
