@@ -4218,8 +4218,10 @@ dialog.lodge-lore-slots-dialog::backdrop {
     width: auto;
     white-space: nowrap;
     flex-shrink: 0;
+    margin: 0;
     padding: 4px 10px;
     font-size: 12px;
+    line-height: 1.2;
 }
 #nc_p8_continuity_banner {
     margin: 0 0 6px 0;

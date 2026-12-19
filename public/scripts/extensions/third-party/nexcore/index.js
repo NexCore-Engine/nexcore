@@ -16238,11 +16238,11 @@ jQuery(async () => {
                         <button id="nc_p8_undo_btn" class="menu_button nexcore-action-btn nexcore-action-btn--secondary" type="button" disabled>Undo Last Turn State</button>
                         <span id="nc_p8_undo_label" style="font-size:11.5px;opacity:0.78;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:190px;">No turn snapshot</span>
                     </div>
-                    <div class="nc-p8-row" style="justify-content:space-between;border-top:1px solid rgba(148,163,184,0.14);padding-top:4px;">
+                    <div class="nc-p8-row" style="justify-content:space-between;align-items:center;border-top:1px solid rgba(148,163,184,0.14);padding-top:4px;">
                         <span id="nc_p9_beat_label" style="font-size:11.5px;opacity:0.85;">Beat: Turn 0</span>
-                        <div style="display:flex;gap:4px;">
+                        <div style="display:flex;align-items:center;gap:4px;">
                             <button id="nc_p9_nudge_btn" class="menu_button nexcore-action-btn nexcore-action-btn--secondary" type="button" title="Queue an ephemeral pacing cue for the next turn">Nudge Beat</button>
-                            <button id="nc_p9_reset_beat_btn" class="menu_button" type="button" title="Reset beat turn counter">Reset Beat</button>
+                            <button id="nc_p9_reset_beat_btn" class="menu_button nexcore-action-btn nexcore-action-btn--secondary" type="button" title="Reset beat turn counter">Reset Beat</button>
                         </div>
                     </div>
                 </div>
