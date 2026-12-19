@@ -107,33 +107,6 @@ export function createToolRail(container, { onToggleWorkspace } = {}) {
     divider.className = 'nc-v1-rail-divider';
     list.appendChild(divider);
 
-    const adminBtn = document.createElement('button');
-    adminBtn.type = 'button';
-    adminBtn.id = 'nc_v1_rail_admin_btn';
-    adminBtn.className = 'nc-v1-rail-btn';
-    adminBtn.title = 'Open NexCore Admin Tools';
-    adminBtn.innerHTML = `<i class="fa-solid fa-gear"></i><span class="nc-v1-rail-label">Admin</span>`;
-    adminBtn.addEventListener('click', () => {
-        const extIcon = document.querySelector('#extensions-settings-button .drawer-toggle, #extensions-settings-button');
-        const extContent = document.querySelector('#extensions_settings');
-        if (extIcon && extContent && extContent.style.display === 'none') {
-            extIcon.click();
-        }
-        const ncDrawer = document.querySelector('#lodge_lore_settings .inline-drawer');
-        const ncToggle = ncDrawer?.querySelector('.inline-drawer-toggle');
-        const ncContent = ncDrawer?.querySelector('.inline-drawer-content');
-        if (ncToggle && ncContent && ncContent.style.display === 'none') {
-            ncToggle.click();
-        }
-        const sections = document.querySelectorAll('#lodge_lore_settings details.lodge-lore-card-section');
-        const adminSection = sections.length >= 2 ? sections[1] : null;
-        if (adminSection) {
-            adminSection.open = true;
-            setTimeout(() => adminSection.scrollIntoView({ behavior: 'smooth', block: 'center' }), 80);
-        }
-    });
-    list.appendChild(adminBtn);
-
     const exitBtn = document.createElement('button');
     exitBtn.type = 'button';
     exitBtn.className = 'nc-v1-rail-btn nc-v1-rail-btn--exit';
