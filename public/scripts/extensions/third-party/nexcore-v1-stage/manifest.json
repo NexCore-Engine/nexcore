@@ -1,0 +1,13 @@
+{
+    "display_name": "NexCore v1 \u2014 Stage Workspace",
+    "loading_order": 120,
+    "requires": [],
+    "optional": [
+        "nexcore"
+    ],
+    "js": "index.js",
+    "css": "style.css",
+    "author": "NexCore",
+    "version": "1.0.0",
+    "homePage": "https://github.com/dgbaker/nexcore"
+}

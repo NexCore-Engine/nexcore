@@ -14927,9 +14927,21 @@ jQuery(async () => {
         return hud;
     };
 
+    const getStageRailMinLeft = (fallback = 8) => {
+        const rail = document.getElementById('nc_v1_tool_rail');
+        if (!rail) return fallback;
+        if (rail.classList.contains('is-pinned')) {
+            const listEl = rail.querySelector('.nc-v1-rail-list');
+            const r = listEl ? listEl.getBoundingClientRect() : rail.getBoundingClientRect();
+            return Math.max(fallback, Math.round((r.right || 76) + 10));
+        }
+        return Math.max(fallback, 16);
+    };
+
     const syncStageHudPosition = (forceDefault = false) => {
         const hud = document.getElementById('lodge-stage-biometrics-hud');
         if (!hud) return;
+        const minLeft = getStageRailMinLeft(8);
 
         if (!forceDefault) {
             try {
@@ -14939,9 +14951,9 @@ jQuery(async () => {
                     if (pos && typeof pos.left === 'number' && typeof pos.top === 'number') {
                         const hudW = hud.offsetWidth || 280;
                         const hudH = hud.offsetHeight || (stageHudCollapsed ? 34 : 128);
-                        const maxL = Math.max(8, window.innerWidth - hudW - 8);
+                        const maxL = Math.max(minLeft, window.innerWidth - hudW - 8);
                         const maxT = Math.max(8, window.innerHeight - hudH - 8);
-                        const left = Math.max(8, Math.min(maxL, pos.left));
+                        const left = Math.max(minLeft, Math.min(maxL, pos.left));
                         const top = Math.max(8, Math.min(maxT, pos.top));
                         hud.style.left = `${Math.round(left)}px`;
                         hud.style.top = `${Math.round(top)}px`;
@@ -14960,11 +14972,11 @@ jQuery(async () => {
         if (stageEl && stageEl.offsetParent !== null && stageEl.style.display !== 'none') {
             const rect = stageEl.getBoundingClientRect();
             const topPos = Math.max(52, rect.top - hudH - 8);
-            const leftPos = Math.max(12, Math.min(window.innerWidth - hudW - 8, rect.left));
+            const leftPos = Math.max(minLeft, Math.min(window.innerWidth - hudW - 8, rect.left));
             hud.style.left = `${Math.round(leftPos)}px`;
             hud.style.top = `${Math.round(topPos)}px`;
         } else {
-            hud.style.left = '12px';
+            hud.style.left = `${Math.max(12, minLeft)}px`;
             hud.style.top = '52px';
         }
     };
@@ -16195,20 +16207,44 @@ jQuery(async () => {
     // ==================== PHASE 8: SCENE CONTROL BAR, LOADOUTS, UNDO & CONTINUITY ====================
     const initPhase8SceneControl = () => {
         const RECT_KEY = 'nc_phase8_scene_bar_rect';
-        const defaultRect = { left: 260, top: 72, width: 390, height: 158, collapsed: false, visible: false };
+        const defaultRect = { left: 16, top: 200, width: 390, height: 158, collapsed: false, visible: false };
+        const computeDefaultSceneRect = () => {
+            const minL = getStageRailMinLeft(12);
+            let topPos = 200;
+            const hud = document.getElementById('lodge-stage-biometrics-hud');
+            if (hud && hud.offsetParent !== null && hud.style.display !== 'none') {
+                const hRect = hud.getBoundingClientRect();
+                if (hRect.bottom > 0) {
+                    topPos = Math.max(52, Math.min(window.innerHeight - 180, Math.round(hRect.bottom + 12)));
+                }
+            }
+            return { ...defaultRect, left: minL, top: topPos };
+        };
+        let hasSavedPos = false;
         const loadRect = () => {
             try {
                 const raw = localStorage.getItem(RECT_KEY);
-                return raw ? { ...defaultRect, ...JSON.parse(raw) } : { ...defaultRect };
-            } catch {
-                return { ...defaultRect };
-            }
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (parsed && typeof parsed.left === 'number' && typeof parsed.top === 'number') {
+                        hasSavedPos = true;
+                        return { ...defaultRect, ...parsed };
+                    }
+                    return { ...computeDefaultSceneRect(), ...parsed };
+                }
+            } catch { /* ignore */ }
+            return computeDefaultSceneRect();
         };
         const saveRect = (r) => {
             try { localStorage.setItem(RECT_KEY, JSON.stringify(r)); } catch { /* ignore */ }
         };
 
         let rect = loadRect();
+        const minSceneLeft = getStageRailMinLeft(8);
+        if (rect.left < minSceneLeft) {
+            rect.left = minSceneLeft;
+            if (hasSavedPos) saveRect(rect);
+        }
         $('#nc_phase8_scene_bar').remove();
         const $bar = $(`
             <div id="nc_phase8_scene_bar" style="left:${rect.left}px;top:${rect.top}px;width:${rect.width}px;${rect.collapsed ? '' : `height:${rect.height}px;`}${rect.visible ? '' : 'display:none;'}">
@@ -16303,14 +16339,26 @@ jQuery(async () => {
         });
         $(window).on('pointermove.ncP8', (e) => {
             if (!dragging) return;
-            const nl = Math.max(8, Math.min(window.innerWidth - 100, sl + (e.clientX - sx)));
+            const minL = getStageRailMinLeft(8);
+            const nl = Math.max(minL, Math.min(window.innerWidth - 100, sl + (e.clientX - sx)));
             const nt = Math.max(8, Math.min(window.innerHeight - 50, st + (e.clientY - sy)));
             $bar.css({ left: `${nl}px`, top: `${nt}px` });
             rect.left = nl; rect.top = nt;
         });
+        const clampFloatingWidgetsToRail = () => {
+            syncStageHudPosition(false);
+            const minL = getStageRailMinLeft(8);
+            if (rect.left < minL) {
+                rect.left = minL;
+                $bar.css({ left: `${rect.left}px` });
+                saveRect(rect);
+            }
+        };
+        $(window).off('nc:stage-rail-layout.ncClamp resize.ncClamp').on('nc:stage-rail-layout.ncClamp resize.ncClamp', clampFloatingWidgetsToRail);
         $(window).on('pointerup.ncP8', () => {
             if (dragging) {
                 dragging = false;
+                hasSavedPos = true;
                 saveRect(rect);
             }
         });
@@ -16333,7 +16381,9 @@ jQuery(async () => {
             saveRect(rect);
         });
         $bar.find('#nc_p8_reset').on('click', () => {
-            rect = { ...defaultRect, visible: true };
+            const def = computeDefaultSceneRect();
+            rect = { ...def, visible: true };
+            hasSavedPos = false;
             $bar.removeClass('is-collapsed').css({ left: `${rect.left}px`, top: `${rect.top}px`, width: `${rect.width}px`, height: `${rect.height}px` }).show();
             $bar.find('#nc_p8_collapse').html('&#9662;');
             saveRect(rect);
@@ -16345,8 +16395,18 @@ jQuery(async () => {
         });
         $(document).on('click.ncP8Toggle', '#nc_p8_toggle_bar_btn', () => {
             rect.visible = !rect.visible;
-            if (rect.visible) { $bar.show(); refreshPhase8State(); }
-            else $bar.hide();
+            if (rect.visible) {
+                if (!hasSavedPos) {
+                    const def = computeDefaultSceneRect();
+                    rect.left = def.left;
+                    rect.top = def.top;
+                    $bar.css({ left: `${rect.left}px`, top: `${rect.top}px` });
+                }
+                $bar.show();
+                refreshPhase8State();
+            } else {
+                $bar.hide();
+            }
             saveRect(rect);
         });
 
