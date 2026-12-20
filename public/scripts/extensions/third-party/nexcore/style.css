@@ -4223,6 +4223,56 @@ dialog.lodge-lore-slots-dialog::backdrop {
         overflow-x: auto;
         -webkit-overflow-scrolling: touch;
     }
+
+    dialog.popup:has(#lodge-lore-dossier-modal),
+    .popup:has(#lodge-lore-dossier-modal) {
+        width: 96vw !important;
+        min-width: 0 !important;
+        max-width: 96vw !important;
+        height: auto !important;
+        min-height: 0 !important;
+        max-height: 88dvh !important;
+    }
+
+    .lodge-dossier-modal {
+        height: auto !important;
+        min-height: 0 !important;
+        max-height: 78dvh !important;
+        overflow-y: auto !important;
+        overflow-x: hidden !important;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .lodge-dossier-resize-handle {
+        display: none !important;
+    }
+
+    .lodge-dossier-layout {
+        grid-template-columns: 1fr;
+        height: auto;
+        gap: 10px;
+    }
+
+    .lodge-dossier-sidebar {
+        border-right: none;
+        border-bottom: 1px solid var(--ll-border);
+        padding-right: 0;
+        padding-bottom: 8px;
+    }
+
+    .lodge-dossier-roster {
+        max-height: 180px;
+    }
+
+    .lodge-dossier-main {
+        overflow-y: visible;
+        padding-right: 0;
+    }
+
+    .lodge-dossier-hero,
+    .lodge-dossier-tabs {
+        flex-wrap: wrap;
+    }
 }
 .nc-spatial-viewport { position: relative; overflow: hidden; border: 1px solid var(--nc-border); border-radius: 8px; background-color: var(--nc-bg-modal, #0b0d12); background-image: linear-gradient(to right, rgba(148,163,184,0.09) 1px, transparent 1px), linear-gradient(to bottom, rgba(148,163,184,0.09) 1px, transparent 1px); background-size: 40px 40px; cursor: grab; user-select: none; min-height: 380px; }
 .nc-spatial-viewport:active { cursor: grabbing; }
