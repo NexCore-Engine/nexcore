@@ -2,6 +2,8 @@
 
 **NexCore** transforms SillyTavern into a persistent, multi-realm RPG simulation backed by **MariaDB 10.11** (for large multi-user/multi-instance campaigns) or **Zero-Config SQLite** (built into Node.js 22+ for instant single-PC setups).
 
+![NexCore v2.0 Workspace Stage](./docs/images/v2-workspace-stage.png)
+
 ## Key Features
 
 - **3-Tier Scoped Memory & Realm Isolation:** Keeps separate worlds and out-of-character planning realms cleanly firewalled while pulling live scene state, scoped World Ledger entries, and indexed episodic recall in under 100ms.
@@ -55,6 +57,24 @@
 4. **Tips & Upgrades:**
     - Use the top-left thumbtack icon to pin or auto-hide the Workspace rail, or click **Exit Workspace** at the bottom of the rail to return to the standard SillyTavern layout.
     - *Upgrading from an earlier build or seeing overlapping widgets?* Click **Reset Position** (`↺`) on **Scene Control** to auto-fit **Biometrics HUD**, **Scene Control**, and **2D Spatial Map Pop Out** cleanly inside the left gutter.
+
+---
+
+## Screenshots / Showcase
+
+<details open>
+<summary><strong>Click to expand / collapse the NexCore v2.0 gallery (12 screenshots)</strong></summary>
+
+| | |
+|---|---|
+| **World Ledger (WL) & Trigger Key Chips**<br>![World Ledger](./docs/images/v2-world-ledger.png) | **Chat Ledger (Instance-Aware Sessions)**<br>![Chat Ledger](./docs/images/v2-chat-ledger.png) |
+| **Character Dossier & Somatic Telemetry**<br>![Character Dossier](./docs/images/v2-character-dossier.png) | **Concierge (Holly) & Live Diagnostics**<br>![Concierge Modal](./docs/images/v2-concierge-modal.png) |
+| **Sprite Studio v2 (Core 8 / 28 Emotions)**<br>![Sprite Studio v2](./docs/images/v2-sprite-studio.png) | **Sprite Endpoint Profiles**<br>![Sprite Endpoint Profiles](./docs/images/v2-sprite-endpoints.png) |
+| **Wardrobe / Saved Outfits**<br>![Wardrobe Outfits](./docs/images/v2-wardrobe-outfits.png) | **Boutique Outfit Builder**<br>![Boutique Outfit Builder](./docs/images/v2-boutique-builder.png) |
+| **2D Spatial Map & Floorplan Canvas**<br>![2D Spatial Map](./docs/images/v2-spatial-map.png) | **2D Spatial Map Pop Out Widget**<br>![2D Spatial Map Pop Out](./docs/images/v2-spatial-popout.png) |
+| **NexCore `/` Slash Command Palette**<br>![Slash Command Palette](./docs/images/v2-slash-palette.png) | **NexCore Workspace Stage (Hero)**<br>![Workspace Stage](./docs/images/v2-workspace-stage.png) |
+
+</details>
 
 ---
 
