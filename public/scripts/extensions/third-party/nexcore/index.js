@@ -6366,7 +6366,10 @@ async function openLodgeStateModal(options = {}) {
         <div class="lodge-lore-modal lodge-lore-state-modal">
             <div class="lodge-lore-modal-header" style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
                 <h3 style="margin:0;">RP Roster</h3>
-                <span style="font-size:0.8em;color:var(--nc-text-muted);">Scene &amp; Location Overview — Click any character name to open Dossier</span>
+                <div style="display:flex;align-items:center;gap:8px;">
+                    <span class="nc-roster-subtitle" style="font-size:0.8em;color:var(--nc-text-muted);">Scene &amp; Location Overview — Click any character name to open Dossier</span>
+                    <button type="button" id="nc_roster_realms_toggle" class="menu_button nc-roster-realms-toggle" title="Show or hide realm filters and realm actions" style="width:auto;white-space:nowrap;flex-shrink:0;padding:4px 10px;font-size:11.5px;line-height:1.2;border-radius:999px;"><i class="fa-solid fa-sliders"></i> Realms / Filters</button>
+                </div>
             </div>
             <datalist id="ll-assignment-presets">
                 <option value="Off-Duty / Personal Time"></option>
@@ -6404,7 +6407,7 @@ async function openLodgeStateModal(options = {}) {
                 <option value="Awaiting Orders"></option>
                 <option value="Disciplined / Submissive"></option>
             </datalist>
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+            <div class="nc-roster-realms-bar" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
                 <div id="lodge_lore_realm_bar" class="lodge-lore-realm-bar" style="flex:1 1 auto;margin-bottom:0;"></div>
                 <div class="nexcore-action-group">
                     <button id="nexcore_roster_new_realm_btn" class="menu_button nexcore-action-btn nexcore-action-btn--secondary" type="button" title="Create a new world realm">+ New Realm</button>
@@ -6424,8 +6427,8 @@ async function openLodgeStateModal(options = {}) {
                     <i class="fa-solid fa-heart-pulse"></i> Relationships &amp; Knowledge
                 </button>
             </div>
-            <div id="nc_roster_pane_rel" style="display:none;overflow-y:auto;max-height:calc(82vh - 175px);padding-right:6px;">
-                <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+            <div id="nc_roster_pane_rel" class="nc-roster-pane-rel" style="display:none;overflow-y:auto;max-height:calc(82vh - 175px);padding-right:6px;">
+                <div class="nc-roster-rel-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
                     <div class="lodge-lore-loc-panel" style="padding:10px;">
                         <div style="font-weight:700;font-size:13px;margin-bottom:8px;">Per-Pair Relationship Gauges</div>
                         <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px;">
@@ -6950,6 +6953,12 @@ async function openLodgeStateModal(options = {}) {
         }
     };
 
+    $modal.find('#nc_roster_realms_toggle').on('click', function () {
+        const $bar = $modal.find('.nc-roster-realms-bar');
+        const nextOpen = !$bar.hasClass('is-open');
+        $bar.toggleClass('is-open', nextOpen);
+        $(this).toggleClass('is-active', nextOpen);
+    });
     $modal.find('#nc_roster_tab_rel_btn').on('click', () => {
         $modal.find('.lodge-lore-tab-btn').removeClass('active');
         $modal.find('#nc_roster_tab_rel_btn').addClass('active');
