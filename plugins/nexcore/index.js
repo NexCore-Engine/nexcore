@@ -13426,7 +13426,14 @@ Personality: ${c.card_personality}` : '';
                         });
                     }
                     const modelsData = await modelsRes.json().catch(() => null);
-                    const matched = Array.isArray(modelsData?.data) ? modelsData.data.find(m => m?.id === modelId) : null;
+                    let matched = Array.isArray(modelsData?.data) ? modelsData.data.find(m => m?.id === modelId) : null;
+                    if (!matched) {
+                        const imgModelsRes = await fetch('https://openrouter.ai/api/v1/models?output_modalities=image');
+                        if (imgModelsRes.ok) {
+                            const imgModelsData = await imgModelsRes.json().catch(() => null);
+                            matched = Array.isArray(imgModelsData?.data) ? imgModelsData.data.find(m => m?.id === modelId) : null;
+                        }
+                    }
                     if (!matched) {
                         return res.status(404).json({
                             ok: false,
