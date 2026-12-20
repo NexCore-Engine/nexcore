@@ -2,7 +2,7 @@
 
 **NexCore** transforms SillyTavern into a persistent, multi-realm RPG simulation backed by **MariaDB 10.11** (for large multi-user/multi-instance campaigns) or **Zero-Config SQLite** (built into Node.js 22+ for instant single-PC setups).
 
-![NexCore v2.0 Workspace Stage](./docs/images/v2-workspace-stage.png)
+![NexCore v2.0 Workspace Stage](./docs/images/v2-hero-banner.png)
 
 ## Key Features
 
