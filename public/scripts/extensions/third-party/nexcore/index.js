@@ -9347,7 +9347,13 @@ async function openSpriteEngineModal(options = {}) {
                             </label>
                             <label data-ep-field="baseUrl">
                                 <span>Endpoint URL</span>
-                                <input id="lodge_lore_ep_url" class="text_pole" type="text" placeholder="https://api.pixellab.ai/v2/generate-image-v2" />
+                                <select id="lodge_lore_ep_url_preset" class="text_pole" style="margin-bottom:4px;">
+                                    <option value="https://openrouter.ai/api/v1/images">OpenRouter (Images) — /api/v1/images</option>
+                                    <option value="https://openrouter.ai/api/v1/chat/completions">OpenRouter (Chat Completions) — /api/v1/chat/completions</option>
+                                    <option value="https://api.openai.com/v1/images/generations">OpenAI (Images) — /v1/images/generations</option>
+                                    <option value="__custom__">Custom URL...</option>
+                                </select>
+                                <input id="lodge_lore_ep_url" class="text_pole" type="text" placeholder="https://openrouter.ai/api/v1/chat/completions" />
                             </label>
                             <label data-ep-field="authType">
                                 <span>Auth Mode</span>
@@ -9363,6 +9369,9 @@ async function openSpriteEngineModal(options = {}) {
                             </label>
                             <label data-ep-field="apiKey">
                                 <span>API Key / Token (saved server-side, masked after save)</span>
+                                <select id="lodge_lore_ep_reuse_key" class="text_pole" style="margin-bottom:4px;">
+                                    <option value="">— Enter key manually / keep existing —</option>
+                                </select>
                                 <input id="lodge_lore_ep_apikey" class="text_pole" type="password" autocomplete="off" placeholder="Leave blank to keep existing / use secrets.json" />
                             </label>
                             <label data-ep-field="responsePath">
@@ -9789,19 +9798,46 @@ async function openSpriteEngineModal(options = {}) {
         }
     };
 
-    const openEpForm = (ep = null) => {
+    const syncEpUrlPresetFromInput = () => {
+        const curUrl = $modal.find('#lodge_lore_ep_url').val().trim();
+        const $preset = $modal.find('#lodge_lore_ep_url_preset');
+        const hasMatch = $preset.find('option').toArray().some(o => o.value !== '__custom__' && o.value === curUrl);
+        $preset.val(hasMatch ? curUrl : '__custom__');
+    };
+
+    const populateReuseKeyDropdown = (excludeId = '') => {
+        const $reuse = $modal.find('#lodge_lore_ep_reuse_key');
+        $reuse.empty().append('<option value="">— Enter key manually / keep existing —</option>');
+        for (const item of spriteEndpointsList) {
+            if (!item || (excludeId && item.id === excludeId)) continue;
+            if (!item.hasSecret && !item.authReady) continue;
+            if (item.providerType === 'vertex_gemini' || item.providerType === 'vertex_imagen') continue;
+            $reuse.append(`<option value="${escapeHtml(item.id)}">Reuse key from: ${escapeHtml(item.name)}</option>`);
+        }
+    };
+
+    const openEpForm = (ep = null, { isCopy = false } = {}) => {
         $epForm.show();
         $epTestStatus.text('');
-        $modal.find('#lodge_lore_ep_id').val(ep?.id || '');
-        $modal.find('#lodge_lore_ep_name').val(ep?.name || '');
-        $modal.find('#lodge_lore_ep_provider').val(ep?.providerType || 'vertex_gemini');
+        const targetId = isCopy ? '' : (ep?.id || '');
+        populateReuseKeyDropdown(targetId);
+        $modal.find('#lodge_lore_ep_id').val(targetId);
+        $modal.find('#lodge_lore_ep_name').val(isCopy && ep?.name ? `${ep.name} (Copy)` : (ep?.name || ''));
+        $modal.find('#lodge_lore_ep_provider').val(ep?.providerType || 'custom_rest');
         $modal.find('#lodge_lore_ep_model').val(ep?.model || 'gemini-2.5-flash-image');
         $modal.find('#lodge_lore_ep_project').val(ep?.projectId || '');
         $modal.find('#lodge_lore_ep_location').val(ep?.location || 'australia-southeast1');
         $modal.find('#lodge_lore_ep_url').val(ep?.baseUrl || '');
+        syncEpUrlPresetFromInput();
         $modal.find('#lodge_lore_ep_authtype').val(ep?.authType || 'bearer');
         $modal.find('#lodge_lore_ep_header_name').val(ep?.extraOptions?.authHeaderName || '');
-        $modal.find('#lodge_lore_ep_apikey').val(ep?.secretPreview || '');
+        if (isCopy && ep?.id && (ep.hasSecret || ep.authReady)) {
+            $modal.find('#lodge_lore_ep_reuse_key').val(ep.id);
+            $modal.find('#lodge_lore_ep_apikey').val('');
+        } else {
+            $modal.find('#lodge_lore_ep_reuse_key').val('');
+            $modal.find('#lodge_lore_ep_apikey').val(ep?.secretPreview || '');
+        }
         $modal.find('#lodge_lore_ep_resp_path').val(ep?.extraOptions?.responsePath || '');
         $modal.find('#lodge_lore_ep_payload').val(ep?.extraOptions?.payloadTemplate || '');
         syncEpFormVisibility();
@@ -9837,6 +9873,7 @@ async function openSpriteEngineModal(options = {}) {
                         ${isAct ? '<span class="lodge-lore-ep-active-tag">ACTIVE</span>' : `<button type="button" class="menu_button lodge-lore-mini-btn lodge-ep-use-btn" data-id="${escapeHtml(ep.id)}">Use</button>`}
                         <button type="button" class="menu_button lodge-lore-mini-btn lodge-ep-test-btn" data-id="${escapeHtml(ep.id)}">Test</button>
                         <button type="button" class="menu_button lodge-lore-mini-btn lodge-ep-edit-btn" data-id="${escapeHtml(ep.id)}">Edit</button>
+                        <button type="button" class="menu_button lodge-lore-mini-btn lodge-ep-copy-btn" data-id="${escapeHtml(ep.id)}" title="Copy settings to new profile">Copy</button>
                         <button type="button" class="menu_button lodge-lore-mini-btn lodge-ep-del-btn" data-id="${escapeHtml(ep.id)}" ${spriteEndpointsList.length <= 1 ? 'disabled' : ''}>🗑️</button>
                     </div>
                 </div>
@@ -9853,7 +9890,23 @@ async function openSpriteEngineModal(options = {}) {
         if (pType === 'pixellab' && !$modal.find('#lodge_lore_ep_url').val()) {
             $modal.find('#lodge_lore_ep_url').val('https://api.pixellab.ai/v2/generate-image-v2');
         }
+        syncEpUrlPresetFromInput();
         syncEpFormVisibility();
+    });
+    $modal.find('#lodge_lore_ep_url_preset').on('change', function () {
+        const val = $(this).val();
+        if (val === '__custom__') {
+            $modal.find('#lodge_lore_ep_url').trigger('focus');
+        } else {
+            $modal.find('#lodge_lore_ep_url').val(val);
+        }
+    });
+    $modal.find('#lodge_lore_ep_url').on('input', syncEpUrlPresetFromInput);
+    $modal.find('#lodge_lore_ep_apikey').on('input', function () {
+        const v = String($(this).val() || '').trim();
+        if (v && !v.startsWith('\u2022\u2022\u2022\u2022')) {
+            $modal.find('#lodge_lore_ep_reuse_key').val('');
+        }
     });
 
     $modelSelect.on('change', async () => {
@@ -9880,6 +9933,7 @@ async function openSpriteEngineModal(options = {}) {
         if (headerName) extraOptions.authHeaderName = headerName;
         if (respPath) extraOptions.responsePath = respPath;
         if (payloadTpl) extraOptions.payloadTemplate = payloadTpl;
+        const reuseKeyFromProfileId = $modal.find('#lodge_lore_ep_reuse_key').val() || undefined;
         return {
             id: $modal.find('#lodge_lore_ep_id').val().trim() || undefined,
             name: $modal.find('#lodge_lore_ep_name').val().trim() || pType,
@@ -9890,6 +9944,7 @@ async function openSpriteEngineModal(options = {}) {
             baseUrl: $modal.find('#lodge_lore_ep_url').val().trim(),
             authType: $modal.find('#lodge_lore_ep_authtype').val(),
             apiKey: $modal.find('#lodge_lore_ep_apikey').val().trim(),
+            ...(reuseKeyFromProfileId ? { reuseKeyFromProfileId } : {}),
             extraOptions,
         };
     };
@@ -9935,6 +9990,10 @@ async function openSpriteEngineModal(options = {}) {
     $epList.on('click', '.lodge-ep-edit-btn', function () {
         const ep = spriteEndpointsList.find(e => e.id === $(this).data('id'));
         if (ep) openEpForm(ep);
+    });
+    $epList.on('click', '.lodge-ep-copy-btn', function () {
+        const ep = spriteEndpointsList.find(e => e.id === $(this).data('id'));
+        if (ep) openEpForm(ep, { isCopy: true });
     });
     $epList.on('click', '.lodge-ep-test-btn', async function () {
         const id = $(this).data('id');

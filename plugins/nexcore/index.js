@@ -13263,6 +13263,12 @@ Personality: ${c.card_personality}` : '';
                 const existing = existingIdx >= 0 ? cfg.endpoints[existingIdx] : null;
                 const rawKeyInput = String(epInput.apiKey ?? '').trim();
                 const keepExistingKey = !rawKeyInput || rawKeyInput.startsWith('\u2022\u2022\u2022\u2022');
+                const reuseKeyFromId = String(epInput.reuseKeyFromProfileId || epInput.copyKeyFromProfileId || '').trim();
+                const keySource = reuseKeyFromId ? cfg.endpoints.find(e => e.id === reuseKeyFromId) : null;
+                const resolvedApiKey = !keepExistingKey
+                    ? rawKeyInput
+                    : (keySource?.apiKey || existing?.apiKey || '');
+                const resolvedSecretRef = String(epInput.secretRef || (keepExistingKey ? (keySource?.secretRef || existing?.secretRef) : '') || '').trim();
                 const nextProfile = {
                     id,
                     name: String(epInput.name || id).trim(),
@@ -13272,8 +13278,8 @@ Personality: ${c.card_personality}` : '';
                     projectId: String(epInput.projectId || '').trim(),
                     location: String(epInput.location || '').trim(),
                     authType: String(epInput.authType || '').trim(),
-                    secretRef: String(epInput.secretRef || '').trim(),
-                    apiKey: keepExistingKey ? (existing?.apiKey || '') : rawKeyInput,
+                    secretRef: resolvedSecretRef,
+                    apiKey: resolvedApiKey,
                     extraOptions: (epInput.extraOptions && typeof epInput.extraOptions === 'object') ? epInput.extraOptions : (existing?.extraOptions || {}),
                 };
                 if (existingIdx >= 0) {
@@ -13316,11 +13322,15 @@ Personality: ${c.card_personality}` : '';
             const stored = cfg.endpoints.find(e => e.id === targetId);
             const inline = (body.endpoint && typeof body.endpoint === 'object') ? body.endpoint : null;
             const rawKeyInput = String(inline?.apiKey ?? '').trim();
+            const reuseKeyFromId = String(inline?.reuseKeyFromProfileId || inline?.copyKeyFromProfileId || '').trim();
+            const keySource = reuseKeyFromId ? cfg.endpoints.find(e => e.id === reuseKeyFromId) : null;
+            const keepKey = !rawKeyInput || rawKeyInput.startsWith('\u2022\u2022\u2022\u2022');
             const profile = inline
                 ? {
                     ...(stored || {}),
                     ...inline,
-                    apiKey: (!rawKeyInput || rawKeyInput.startsWith('\u2022\u2022\u2022\u2022')) ? (stored?.apiKey || '') : rawKeyInput,
+                    secretRef: String(inline?.secretRef || (keepKey ? (keySource?.secretRef || stored?.secretRef) : '') || '').trim(),
+                    apiKey: keepKey ? (keySource?.apiKey || stored?.apiKey || '') : rawKeyInput,
                 }
                 : stored;
 
