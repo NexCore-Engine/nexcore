@@ -9381,7 +9381,13 @@ async function openSpriteEngineModal(options = {}) {
                         </div>
                         <label data-ep-field="payloadTemplate" style="display:block;margin-top:6px;">
                             <span>Custom JSON Payload Template (placeholders: {{prompt}}, {{anchor_base64}}, {{aspect_ratio}}, {{model}}, {{seed}})</span>
-                            <textarea id="lodge_lore_ep_payload" class="text_pole" rows="2" placeholder='{"model":"{{model}}","prompt":"{{prompt}}","response_format":"b64_json"}'></textarea>
+                            <select id="lodge_lore_ep_payload_preset" class="text_pole" style="margin-bottom:4px;">
+                                <option value='{"model":"{{model}}","prompt":"{{prompt}}","input_references":[{"type":"image_url","image_url":{"url":"data:image/png;base64,{{anchor_base64}}"}}],"aspect_ratio":"{{aspect_ratio}}","seed":{{seed}},"response_format":"b64_json"}'>Default (Full Reference — OpenRouter Images)</option>
+                                <option value='{"model":"{{model}}","prompt":"{{prompt}}","aspect_ratio":"{{aspect_ratio}}","seed":{{seed}},"response_format":"b64_json"}'>Text-to-Image Minimal</option>
+                                <option value='{"model":"{{model}}","prompt":"{{prompt}}","response_format":"b64_json"}'>OpenAI Images Standard</option>
+                                <option value="__custom__">Custom...</option>
+                            </select>
+                            <textarea id="lodge_lore_ep_payload" class="text_pole" rows="2" placeholder='{"model":"{{model}}","prompt":"{{prompt}}","input_references":[{"type":"image_url","image_url":{"url":"data:image/png;base64,{{anchor_base64}}"}}],"aspect_ratio":"{{aspect_ratio}}","seed":{{seed}},"response_format":"b64_json"}'></textarea>
                         </label>
                         <div style="display:flex;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap;">
                             <button id="lodge_lore_ep_save_btn" class="menu_button lodge-lore-btn-gold" type="button">💾 Save &amp; Activate</button>
@@ -9798,11 +9804,20 @@ async function openSpriteEngineModal(options = {}) {
         }
     };
 
+    const DEFAULT_FULL_REF_PAYLOAD = '{"model":"{{model}}","prompt":"{{prompt}}","input_references":[{"type":"image_url","image_url":{"url":"data:image/png;base64,{{anchor_base64}}"}}],"aspect_ratio":"{{aspect_ratio}}","seed":{{seed}},"response_format":"b64_json"}';
+
     const syncEpUrlPresetFromInput = () => {
         const curUrl = $modal.find('#lodge_lore_ep_url').val().trim();
         const $preset = $modal.find('#lodge_lore_ep_url_preset');
         const hasMatch = $preset.find('option').toArray().some(o => o.value !== '__custom__' && o.value === curUrl);
         $preset.val(hasMatch ? curUrl : '__custom__');
+    };
+
+    const syncEpPayloadPresetFromInput = () => {
+        const curPayload = $modal.find('#lodge_lore_ep_payload').val().trim();
+        const $preset = $modal.find('#lodge_lore_ep_payload_preset');
+        const hasMatch = $preset.find('option').toArray().some(o => o.value !== '__custom__' && o.value === curPayload);
+        $preset.val(hasMatch ? curPayload : '__custom__');
     };
 
     const populateReuseKeyDropdown = (excludeId = '') => {
@@ -9839,7 +9854,9 @@ async function openSpriteEngineModal(options = {}) {
             $modal.find('#lodge_lore_ep_apikey').val(ep?.secretPreview || '');
         }
         $modal.find('#lodge_lore_ep_resp_path').val(ep?.extraOptions?.responsePath || '');
-        $modal.find('#lodge_lore_ep_payload').val(ep?.extraOptions?.payloadTemplate || '');
+        const initialPayload = ep ? (ep?.extraOptions?.payloadTemplate || '') : DEFAULT_FULL_REF_PAYLOAD;
+        $modal.find('#lodge_lore_ep_payload').val(initialPayload);
+        syncEpPayloadPresetFromInput();
         syncEpFormVisibility();
     };
 
@@ -9902,6 +9919,15 @@ async function openSpriteEngineModal(options = {}) {
         }
     });
     $modal.find('#lodge_lore_ep_url').on('input', syncEpUrlPresetFromInput);
+    $modal.find('#lodge_lore_ep_payload_preset').on('change', function () {
+        const val = $(this).val();
+        if (val === '__custom__') {
+            $modal.find('#lodge_lore_ep_payload').trigger('focus');
+        } else {
+            $modal.find('#lodge_lore_ep_payload').val(val);
+        }
+    });
+    $modal.find('#lodge_lore_ep_payload').on('input', syncEpPayloadPresetFromInput);
     $modal.find('#lodge_lore_ep_apikey').on('input', function () {
         const v = String($(this).val() || '').trim();
         if (v && !v.startsWith('\u2022\u2022\u2022\u2022')) {

@@ -13145,13 +13145,31 @@ Personality: ${c.card_personality}` : '';
                     .replace(/\{\{model\}\}/g, JSON.stringify(activeModel).slice(1, -1))
                     .replace(/\{\{seed\}\}/g, String(seed || 0));
                 bodyObj = JSON.parse(replaced);
-                if (firstAnchorB64 && !tplStr.includes('{{anchor_base64}}') && Array.isArray(bodyObj?.messages) && bodyObj.messages[0] && typeof bodyObj.messages[0].content === 'string') {
-                    bodyObj.messages[0].content = [
-                        { type: 'text', text: bodyObj.messages[0].content },
-                        { type: 'image_url', image_url: { url: `data:image/png;base64,${firstAnchorB64}` } },
-                    ];
+                if (!firstAnchorB64) {
+                    if (Array.isArray(bodyObj?.input_references)) {
+                        bodyObj.input_references = bodyObj.input_references.filter(ref => {
+                            const u = String(ref?.image_url?.url || ref?.url || '').trim();
+                            return u && !u.endsWith('base64,');
+                        });
+                        if (bodyObj.input_references.length === 0) delete bodyObj.input_references;
+                    }
+                    if (bodyObj?.init_image === '') delete bodyObj.init_image;
+                } else if (!tplStr.includes('{{anchor_base64}}')) {
+                    if (Array.isArray(bodyObj?.messages) && bodyObj.messages[0] && typeof bodyObj.messages[0].content === 'string') {
+                        bodyObj.messages[0].content = [
+                            { type: 'text', text: bodyObj.messages[0].content },
+                            { type: 'image_url', image_url: { url: `data:image/png;base64,${firstAnchorB64}` } },
+                        ];
+                    } else if (endpoint.includes('openrouter.ai/api/v1/images') && !bodyObj?.input_references) {
+                        bodyObj.input_references = [
+                            { type: 'image_url', image_url: { url: `data:image/png;base64,${firstAnchorB64}` } },
+                        ];
+                    }
                 }
-                if (aspectRatio && endpoint.includes('openrouter.ai') && !bodyObj.image_config) {
+                if ((bodyObj?.seed === 0 || bodyObj?.seed === '0') && (!Number.isInteger(seed) || seed <= 0)) {
+                    delete bodyObj.seed;
+                }
+                if (aspectRatio && endpoint.includes('openrouter.ai/api/v1/chat/completions') && !bodyObj.image_config) {
                     bodyObj.image_config = { aspect_ratio: aspectRatio };
                 }
             } else {
