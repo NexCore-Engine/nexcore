@@ -5277,16 +5277,17 @@ async function openSearchArchiveModal() {
     const selectedMessageIds = new Set();
 
     const $modal = $(`
-        <div class="lodge-lore-modal">
+        <div class="lodge-lore-modal nc-cl-modal">
             <div class="lodge-lore-modal-header" style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
                 <h3 style="margin:0;">Chat Ledger</h3>
-                <span style="font-size:0.8em;color:var(--nc-text-muted);">Chat Sessions &amp; Archived Dialogue Turns (Separate from World Ledger)</span>
+                <span class="nc-cl-subtitle" style="font-size:0.8em;color:var(--nc-text-muted);">Chat Sessions &amp; Archived Dialogue Turns (Separate from World Ledger)</span>
             </div>
-            <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:7px 12px;margin-bottom:8px;border:1px solid var(--nc-border,#333);border-radius:8px;background:rgba(255,255,255,0.03);font-size:0.82em;">
+            <div class="nc-cl-topbar" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:7px 12px;margin-bottom:8px;border:1px solid var(--nc-border,#333);border-radius:8px;background:rgba(255,255,255,0.03);font-size:0.82em;">
                 <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
                     <button type="button" id="nc_cl_mode_sessions" class="menu_button nc-cl-mode-btn is-active" style="width:auto;display:inline-flex;align-items:center;white-space:nowrap;padding:4px 11px;font-size:11.5px;line-height:1.2;border-radius:999px;outline:1px solid var(--SmartThemeQuoteColor,#d4af37);">By Chat Session</button>
                     <button type="button" id="nc_cl_mode_messages" class="menu_button nc-cl-mode-btn" style="width:auto;display:inline-flex;align-items:center;white-space:nowrap;padding:4px 11px;font-size:11.5px;line-height:1.2;border-radius:999px;">By Message</button>
                     <button type="button" id="nc_cl_orphaned_pill" class="menu_button" title="Compare DB chat sessions against SillyTavern .jsonl files on disk" style="width:auto;display:inline-flex;align-items:center;white-space:nowrap;padding:4px 11px;font-size:11.5px;line-height:1.2;border-radius:999px;">Orphaned</button>
+                    <button type="button" id="nc_cl_filters_toggle" class="menu_button nc-cl-filters-toggle" title="Show or hide search filters"><i class="fa-solid fa-sliders"></i> Filters</button>
                 </div>
                 <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
                     <label style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;font-size:12px;">
@@ -5697,6 +5698,12 @@ async function openSearchArchiveModal() {
         }
     };
 
+    $modal.find('#nc_cl_filters_toggle').on('click', function () {
+        const $tb = $modal.find('.lodge-lore-modal-toolbar');
+        const nextOpen = !$tb.hasClass('is-open');
+        $tb.toggleClass('is-open', nextOpen);
+        $(this).toggleClass('is-active', nextOpen);
+    });
     $modal.find('#nc_cl_mode_sessions').on('click', () => {
         viewMode = 'sessions';
         syncHeaderPills();
