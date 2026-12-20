@@ -12764,6 +12764,20 @@ function bindSettingsUI() {
                 $('#lodge_lore_status_label').text(`CONNECTED (${connTarget})`);
                 window.__nexcoreDevMode = Boolean(j?.devMode);
                 $('#nexcore_pool_badge').text(isSqlite ? 'SQLITE LIVE' : 'MARIADB LIVE').removeClass('offline');
+                const EXPECTED_PLUGIN_VERSION = '2.0.0';
+                const actualVer = String(j.pluginVersion || '').trim();
+                $('#nexcore_version_mismatch_banner').remove();
+                if (!actualVer || actualVer !== EXPECTED_PLUGIN_VERSION) {
+                    const actualLabel = actualVer || 'unknown/legacy';
+                    const $banner = $(
+                        `<div id="nexcore_version_mismatch_banner" style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 10px;margin-bottom:8px;border-radius:6px;border:1px solid rgba(251,191,36,0.5);background:rgba(251,191,36,0.12);color:#fde68a;font-size:12px;line-height:1.35;">` +
+                        `<span>NexCore server plugin is out of date (running <code>${escapeHtml(actualLabel)}</code> vs expected <code>${escapeHtml(EXPECTED_PLUGIN_VERSION)}</code>). Update <code>plugins/nexcore/index.js</code> and restart SillyTavern.</span>` +
+                        `<button type="button" class="menu_button lodge-lore-mini-btn" title="Dismiss">&times;</button>` +
+                        `</div>`,
+                    );
+                    $banner.find('button').on('click', () => $banner.remove());
+                    $('#lodge_lore_mode_banner').after($banner);
+                }
             } else {
                 $('#lodge_lore_status_dot').addClass('offline');
                 $('#lodge_lore_status_label').text('DB OFFLINE');

@@ -18,6 +18,7 @@ import { ingestLegacyChats } from './ingest-legacy-chats.js';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 dotenv.config({ path: path.join(__dirname, '.env') });
 const IS_DEV_MODE = String(process.env.NEXCORE_DEV_MODE || '').toLowerCase() === 'true';
+const NEXCORE_PLUGIN_VERSION = '2.0.0';
 
 let mountNexcoreDebugSuite = null;
 try {
@@ -2643,6 +2644,7 @@ export async function init(router) {
                 port: driver === 'sqlite' ? 0 : Number(process.env.DB_PORT || 3306),
                 database: driver === 'sqlite' ? 'nexcore.sqlite' : (process.env.DB_NAME || 'sillytavern_lore'),
                 devMode: IS_DEV_MODE,
+                pluginVersion: NEXCORE_PLUGIN_VERSION,
             });
         } catch (err) {
             console.error('[nexcore] Health check failed:', err);

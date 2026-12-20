@@ -47,6 +47,12 @@
 
 ---
 
+## Updating
+
+SillyTavern's built-in **Extension Manager** updater only pulls the client extension (`public/scripts/extensions/third-party/nexcore/`) and does **not** automatically update the server plugin. Whenever a release updates `plugins/nexcore/` (or if NexCore displays a server plugin version-mismatch banner), pull or copy the latest `plugins/nexcore/` files (including `plugins/nexcore/index.js`) into `<SillyTavern>/plugins/nexcore/` and **restart SillyTavern**.
+
+---
+
 ## NexCore Workspace (Optional Companion Extension)
 
 **NexCore Workspace** provides a focused roleplay shell with a pinnable left tool rail, integrated top biometrics/location bar, floating Group Queue, and `/` slash-command palette. Because the one-click installers only install NexCore core, add **NexCore Workspace** with a manual folder copy:
