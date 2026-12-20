@@ -8556,6 +8556,9 @@ Rules:
             await ensureLoreSettingsTable(db);
             const currentInstance = getNexcoreInstanceId();
             const diskChatIds = collectDiskChatIds();
+            const dbOnlyChats = String(process.env.LORE_DB_CHATS ?? 'true').toLowerCase() !== 'false';
+            const diskScanEmpty = diskChatIds.size === 0;
+            const skipDiskOrphanCheck = dbOnlyChats || diskScanEmpty;
             const sessionMap = new Map();
 
             try {
@@ -8593,7 +8596,7 @@ Rules:
                         is_remote: isRemote,
                         remote_instance: isRemote ? rowInst : '',
                         is_deleted: false,
-                        is_orphaned: isRemote ? false : !onDisk,
+                        is_orphaned: (isRemote || skipDiskOrphanCheck) ? false : !onDisk,
                     });
                 }
             } catch { /* optional table */ }
@@ -8636,7 +8639,7 @@ Rules:
                             prev.is_deleted = true;
                             prev.is_orphaned = true;
                         } else {
-                            prev.is_orphaned = !onDisk;
+                            prev.is_orphaned = skipDiskOrphanCheck ? false : !onDisk;
                         }
                     } else {
                         sessionMap.set(key, {
@@ -8652,7 +8655,7 @@ Rules:
                             is_remote: isRemote,
                             remote_instance: isRemote ? rowInst : '',
                             is_deleted: isDel,
-                            is_orphaned: isRemote ? false : (isDel || !onDisk),
+                            is_orphaned: isRemote ? false : (isDel || (!skipDiskOrphanCheck && !onDisk)),
                         });
                     }
                 }
@@ -8682,6 +8685,9 @@ Rules:
             res.json({
                 ok: true,
                 instanceId: currentInstance,
+                dbOnlyChats,
+                diskScanEmpty,
+                skipDiskOrphanCheck,
                 diskFilesCount: diskChatIds.size,
                 total: filtered.length,
                 orphanedCount,

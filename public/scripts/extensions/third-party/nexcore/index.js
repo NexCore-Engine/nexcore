@@ -5435,10 +5435,14 @@ async function openSearchArchiveModal() {
             if (!res.ok || !data?.ok) throw new Error(data?.error || `HTTP ${res.status}`);
             const sessions = Array.isArray(data.sessions) ? data.sessions : [];
             const orphCnt = Number(data.orphanedCount || 0);
+            const skippedDiskOrphan = Boolean(data.dbOnlyChats || data.diskScanEmpty || data.skipDiskOrphanCheck);
             $modal.find('#nc_cl_orphaned_pill').text(orphCnt > 0 ? `Orphaned (${orphCnt})` : 'Orphaned');
-            $status.text(`Showing ${sessions.length} chat session(s) (${orphCnt} orphaned, ${Number(data.diskFilesCount || 0)} .jsonl files on disk).`);
+            $status.text(`Showing ${sessions.length} chat session(s) (${orphCnt} orphaned, ${Number(data.diskFilesCount || 0)} .jsonl files on disk)${skippedDiskOrphan ? ' — disk-based orphan detection skipped' : ''}.`);
 
             $list.empty();
+            if (skippedDiskOrphan) {
+                $list.append(`<div class="lodge-lore-modal-status" style="padding:6px 10px;border:1px solid rgba(251,191,36,0.45);background:rgba(251,191,36,0.1);color:#fde68a;border-radius:6px;margin-bottom:4px;">DB-only chat mode or 0 .jsonl files found on disk — disk-based orphan detection skipped.</div>`);
+            }
             if (sessions.length === 0) {
                 $list.append(`<div class="lodge-lore-modal-status">${onlyOrphaned ? 'No orphaned chat sessions found.' : 'No chat sessions found in database.'}</div>`);
                 updateBulkBar();
@@ -5723,6 +5727,9 @@ async function openSearchArchiveModal() {
     });
     $modal.find('#nc_cl_orphaned_pill').on('click', () => {
         onlyOrphaned = !onlyOrphaned;
+        selectedSessions.clear();
+        $selectAll.prop('checked', false);
+        updateBulkBar();
         syncHeaderPills();
         runSearch(0);
     });
@@ -5747,13 +5754,36 @@ async function openSearchArchiveModal() {
         updateBulkBar();
     });
 
-    $bulkDelBtn.on('click', () => {
+    $bulkDelBtn.on('click', async () => {
         if (viewMode === 'sessions') {
             const cids = [...selectedSessions];
             if (cids.length === 0) return;
+            $bulkDelBtn.prop('disabled', true);
+            const totals = { chatSessions: 0, chatMessages: 0, chatArchive: 0, somaticHistory: 0, turnSnapshots: 0, loreFragments: 0 };
+            try {
+                const previews = await Promise.all(cids.map(async (cid) => {
+                    const pRes = await fetch(`${API_BASE}/chat/scrub-preview`, {
+                        method: 'POST',
+                        headers: { ...context.getRequestHeaders(), 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ chat_id: cid }),
+                    });
+                    return pRes.ok ? await pRes.json().catch(() => null) : null;
+                }));
+                for (const p of previews) {
+                    const c = p?.counts || {};
+                    totals.chatSessions += Number(c.chatSessions || 0);
+                    totals.chatMessages += Number(c.chatMessages || 0);
+                    totals.chatArchive += Number(c.chatArchive || 0);
+                    totals.somaticHistory += Number(c.somaticHistory || 0);
+                    totals.turnSnapshots += Number(c.turnSnapshots || 0);
+                    totals.loreFragments += Number(c.loreFragments || 0);
+                }
+            } catch { /* fallback to zeroed preview */ }
+            $bulkDelBtn.prop('disabled', false);
+            const previewSummary = `Dry-run preview: <strong>${totals.chatSessions}</strong> session(s), <strong>${totals.chatMessages}</strong> chat message(s), <strong>${totals.chatArchive}</strong> archive row(s), <strong>${totals.loreFragments}</strong> chat-stamped fragment(s), <strong>${totals.somaticHistory}</strong> somatic log(s), <strong>${totals.turnSnapshots}</strong> snapshot(s).`;
             openConfirmModal({
                 title: `Scrub ${cids.length} Chat Session(s)`,
-                bodyHtml: `Purge all NexCore DB data (<code>chat_sessions</code>, <code>chat_messages</code>, <code>chat_archive</code>, somatic logs, turn snapshots, and chat-stamped fragments) for <strong>${cids.length}</strong> selected chat session(s)?`,
+                bodyHtml: `Purge all NexCore DB data for <strong>${cids.length}</strong> selected chat session(s)?<br><br><div style="font-size:0.9em;padding:8px 10px;border-radius:6px;background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.35);">${previewSummary}</div>`,
                 confirmLabel: `Scrub ${cids.length} Session(s)`,
                 onConfirm: async () => {
                     let total = 0;
@@ -5788,9 +5818,17 @@ async function openSearchArchiveModal() {
         }
     });
 
-    $modal.find('#lodge_lore_arch_go').on('click', () => runSearch(0));
-    $q.on('keydown', (e) => { if (e.key === 'Enter') runSearch(0); });
-    $type.on('change', () => runSearch(0));
+    const resetSessionSelectionAndSearch = () => {
+        if (viewMode === 'sessions') {
+            selectedSessions.clear();
+            $selectAll.prop('checked', false);
+            updateBulkBar();
+        }
+        runSearch(0);
+    };
+    $modal.find('#lodge_lore_arch_go').on('click', resetSessionSelectionAndSearch);
+    $q.on('keydown', (e) => { if (e.key === 'Enter') resetSessionSelectionAndSearch(); });
+    $type.on('change', resetSessionSelectionAndSearch);
     $prev.on('click', () => runSearch(currentOffset - PAGE_SIZE));
     $next.on('click', () => runSearch(currentOffset + PAGE_SIZE));
 
