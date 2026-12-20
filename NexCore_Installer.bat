@@ -88,6 +88,12 @@ if exist "%PKG_DIR%\public\scripts\extensions\third-party\nexcore" (
 ) else (
     echo [WARN] Client extension source not found in "%PKG_DIR%"; keeping existing target if present.
 )
+if exist "%PKG_DIR%\public\scripts\extensions\third-party\nexcore-v1-stage" (
+    if /i not "%PKG_DIR%\public\scripts\extensions\third-party\nexcore-v1-stage"=="%ST_DIR%\public\scripts\extensions\third-party\nexcore-v1-stage" (
+        xcopy "%PKG_DIR%\public\scripts\extensions\third-party\nexcore-v1-stage" "%ST_DIR%\public\scripts\extensions\third-party\nexcore-v1-stage" /E /I /Y >nul
+        echo       Copied public\scripts\extensions\third-party\nexcore-v1-stage ^(NexCore Workspace^).
+    )
+)
 
 echo [3/4] Installing plugin dependencies (npm install)...
 echo       This may take 30-60 seconds on first run...

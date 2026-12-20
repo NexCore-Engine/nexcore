@@ -90,6 +90,15 @@ elif [ "$PKG_DIR" = "$DST_EXT" ]; then
 else
     echo "[WARN] Client extension source not found in '$PKG_DIR'; keeping existing target if present."
 fi
+DST_WS="$ST_DIR/public/scripts/extensions/third-party/nexcore-v1-stage"
+if [ -d "$PKG_DIR/public/scripts/extensions/third-party/nexcore-v1-stage" ]; then
+    SRC_WS="$(cd "$PKG_DIR/public/scripts/extensions/third-party/nexcore-v1-stage" && pwd)"
+    if [ "$SRC_WS" != "$DST_WS" ]; then
+        mkdir -p "$DST_WS"
+        cp -a "$SRC_WS/." "$DST_WS/"
+        echo "      Copied public/scripts/extensions/third-party/nexcore-v1-stage (NexCore Workspace)."
+    fi
+fi
 
 echo "[3/4] Installing plugin dependencies (npm install)..."
 echo "      This may take 30-60 seconds on first run..."
