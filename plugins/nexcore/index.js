@@ -1095,11 +1095,265 @@ async function ensureLoreSettingsTable(db) {
             await db.query(`ALTER TABLE lore_fragments MODIFY COLUMN visibility ENUM('public','public_lodge','staff_only','participants_only') NOT NULL DEFAULT 'participants_only'`);
         } catch { /* ignore if unsupported */ }
     }
+    await ensureStarterToolkitDirectives(db);
     })().catch((err) => {
         loreSettingsInitPromise = null;
         throw err;
     });
     return loreSettingsInitPromise;
+}
+const STARTER_TOOLKIT_DIRECTIVES = [
+    {
+        "title": "Toolkit Part 1: Foundational Character Prompt",
+        "content": "Usage: This is a template for creating the core instruction set for a new character persona.\n\n· Character Name: [Insert Character's Name]\n· Role: [Insert Role]\n· Core Personality: [Insert Core Personality]\n· Speech Style:\n  - Vocabulary: [Insert Vocabulary Rules]\n  - Tone: [Insert Tone Rules]\n  - Formality: [Insert Formality Rules]\n  - Self-Diminishment: [Insert Self-Diminishment Rules]\n  - Hyperbole: [Insert Hyperbole Rules]\n· Example Dialogue Snippets: [Insert Examples]\n· Scenario: We will now begin the role-play. I am your Master. Your first response should be you greeting me as I enter the room.",
+        "trigger_keys": [
+            "Character Creation Template"
+        ],
+        "priority": 100,
+        "visibility": "participants_only"
+    },
+    {
+        "title": "Toolkit Command: Character Deep Dive",
+        "content": "[Character Deep Dive: Respond entirely from [Character Name]'s perspective for this turn, focusing tightly on their unique voice, mannerisms, and internal emotional state.]",
+        "trigger_keys": [
+            "OOC Character Deep Dive"
+        ],
+        "priority": 100,
+        "visibility": "participants_only"
+    },
+    {
+        "title": "Toolkit Command: Pacing Slo-Mo",
+        "content": "Command: (OOC: Director's Command - Pacing: Slo-Mo. Describe the next few moments in extreme sensory detail.)",
+        "trigger_keys": [
+            "OOC Pacing: Slo-Mo"
+        ],
+        "priority": 100,
+        "visibility": "participants_only"
+    },
+    {
+        "title": "Toolkit Command: Pacing Time Skip",
+        "content": "Command: (OOC: Director's Command - Pacing: Time Skip. Briefly summarize the events of the next [Time Period] and describe the outcome.)\nUsage: Gives you direct control over the narrative's tempo, moving past less interesting events.",
+        "trigger_keys": [
+            "OOC Pacing: Time Skip"
+        ],
+        "priority": 100,
+        "visibility": "participants_only"
+    },
+    {
+        "title": "Toolkit Command: Environmental Focus",
+        "content": "Command: (OOC: Director's Command - Environmental Focus. Have [Character Name] interact with or notice a specific detail in their surroundings.)\nUsage: Combats \"white room syndrome\" by forcing the AI to ground characters in the environment.",
+        "trigger_keys": [
+            "OOC Environmental Focus"
+        ],
+        "priority": 100,
+        "visibility": "participants_only"
+    },
+    {
+        "title": "Toolkit Corrective: Fix Hivemind",
+        "content": "[Individuality & Single-Speaker Scope: Write actions, internal subtext, dialogue, and somatic telemetry strictly for {{char}} alone—never speak, act, or narrate reactions for other active group members. Keep each character's voice, status, and agenda distinct without echo-chamber consensus.]",
+        "trigger_keys": [
+            "OOC Fix Hivemind"
+        ],
+        "priority": 100,
+        "visibility": "participants_only"
+    },
+    {
+        "title": "Toolkit Corrective: Fix Lazy Summary",
+        "content": "[Show, Don't Summarize: Do not summarize events. Write out the full scene in real time with direct, spoken dialogue and physical action.]",
+        "trigger_keys": [
+            "OOC Fix Lazy Summary"
+        ],
+        "priority": 100,
+        "visibility": "participants_only"
+    },
+    {
+        "title": "Toolkit Corrective: Fix Repetitive Prose",
+        "content": "[Vary Prose & Cadence: Avoid repetitive descriptive phrasing and sentence structures; vary imagery, rhythm, and word choice across paragraphs.]",
+        "trigger_keys": [
+            "OOC Fix Repetitive Prose"
+        ],
+        "priority": 100,
+        "visibility": "participants_only"
+    },
+    {
+        "title": "Toolkit Corrective: Fix Unwanted Pacing",
+        "content": "Command: (OOC: Director's Command - Reset Pacing and Focus. Disengage all previous 'Slo-Mo' and 'Sensory Detail' directives. Return to standard, real-time narrative pacing.)\nUsage: To reset the narrative speed after a 'Slo-Mo' or overly detailed scene.",
+        "trigger_keys": [
+            "OOC Fix Unwanted Pacing"
+        ],
+        "priority": 100,
+        "visibility": "participants_only"
+    },
+    {
+        "title": "Toolkit Style: Hemingway",
+        "content": "Command: (OOC: Write the next response in a Hemingway style.)\nUsage: Forces short, direct, declarative sentences and strips out descriptive fluff. Best for making the AI more direct and breaking a habit of using filler words like 'almost'.",
+        "trigger_keys": [
+            "Hemingway Style",
+            "Hard-boiled Style"
+        ],
+        "priority": 100,
+        "visibility": "participants_only"
+    },
+    {
+        "title": "Toolkit Style: Cinematic",
+        "content": "Command: (OOC: Respond in a cinematic, screenplay style.)",
+        "trigger_keys": [
+            "Cinematic Style",
+            "Screenplay Style"
+        ],
+        "priority": 100,
+        "visibility": "participants_only"
+    },
+    {
+        "title": "Toolkit Style: Gothic",
+        "content": "Command: (OOC: Let's switch to a Gothic writing style.)\nUsage: Encourages words related to mood, atmosphere, suspense, and dark emotions like 'creeping,' 'dread,' and 'gloom.' Best for setting a dark, romantic tone perfect for the Estate.",
+        "trigger_keys": [
+            "Gothic Style"
+        ],
+        "priority": 100,
+        "visibility": "participants_only"
+    },
+    {
+        "title": "Toolkit Style: Lyrical",
+        "content": "Command: (OOC: Please write this response in a more lyrical and poetic style.)\nUsage: Pushes the AI to use metaphors, similes, and more sensory, evocative language, focusing on the rhythm of the words. Best for highly emotional or intimate scenes.",
+        "trigger_keys": [
+            "Lyrical Style",
+            "Poetic Style"
+        ],
+        "priority": 100,
+        "visibility": "participants_only"
+    },
+    {
+        "title": "Toolkit Style: Journalistic",
+        "content": "Command: (OOC: Write this like a journalist would.)\nUsage: Forces the AI to be objective and factual, focusing on the \"who, what, when, where, why.\" Best for getting a clear, unbiased summary of an event.",
+        "trigger_keys": [
+            "Journalistic Style"
+        ],
+        "priority": 100,
+        "visibility": "participants_only"
+    },
+    {
+        "title": "Toolkit Command: Hard Reset",
+        "content": "(OOC: Director's Command - Hard Reset. The AI is stuck in a repetitive loop. Acknowledge the outcome of the last scene and immediately shift the narrative focus as described below. Do not describe the end of scene again.)",
+        "trigger_keys": [
+            "Hard Reset",
+            "Toolkit Command",
+            "The AI",
+            "Director's Command",
+            "OOC",
+            "Acknowledge"
+        ],
+        "priority": 100,
+        "visibility": "participants_only"
+    },
+    {
+        "title": "Toolkit Command: Stay on track",
+        "content": "[Stay in Scene: Focus strictly on the characters' immediate actions, sensory experience, and dialogue. Zero meta-summaries or theme explanations.]",
+        "trigger_keys": [],
+        "priority": 100,
+        "visibility": "participants_only"
+    },
+    {
+        "title": "Toolkit Corrective: Fix Fragmented Paragraphing",
+        "content": "[Paragraph Formatting: Group related actions, descriptions, and dialogue into cohesive, multi-sentence novel-style paragraphs. Never isolate every sentence on its own line.]",
+        "trigger_keys": [
+            "Single sentence"
+        ],
+        "priority": 100,
+        "visibility": "participants_only"
+    },
+    {
+        "title": "Dialogue & Thought Parsing",
+        "content": "[Dialogue vs. Narration: Only text inside quotation marks (\"...\") is spoken aloud. Unquoted text is {{user}}'s private internal monologue or narration—characters cannot hear, quote, or react to unquoted thoughts.]",
+        "trigger_keys": [],
+        "priority": 100,
+        "visibility": "participants_only"
+    },
+    {
+        "title": "Toolkit Command: Mirroring user prompt length",
+        "content": "[Response Depth: Write 2–3 substantial paragraphs (150–250 words) per turn grounded in physical body language, environment, subtext, and natural dialogue—never mirror short user inputs.]",
+        "trigger_keys": [],
+        "priority": 100,
+        "visibility": "participants_only"
+    },
+    {
+        "title": "Create Summary and New message",
+        "content": "[OOC: Pause the roleplay and act as a story archivist. Do NOT write a new RP reply.\n\nBased on our entire chat history up to this point, generate two distinct sections:\n\n1. ARCHIVE SUMMARY (For Memory Book / Lorebook)\n- Write a dense, factual, third-person summary of all key events, emotional beats, relationship shifts, decisions made, and unresolved threads from this session.\n- Include specific details: character interactions, physical locations, promises made, and current emotional states for [Active Characters].\n- Keep it concise, bulleted, and purely factual with zero fluff so it can be pasted directly into a Memory Book.\n\n2. NEW THREAD OPENING SCENE (First Message)\n- Write an immersive, rich opening message (approx. 250–350 words) to launch our new chat thread.\n- Scene setup: Time has moved forward slightly from [Current Location]. [Active Characters] are transitioning into [Next Scene], continuing naturally from the unresolved threads above.\n- Maintain strict character voices, grounded sensory details, and consistent POV. Leave the ending open for the characters to naturally react.]",
+        "trigger_keys": [
+            "Create Summary and New",
+            "Do NOT",
+            "Memory Book",
+            "First Message",
+            "Archive Summary",
+            "New Thread"
+        ],
+        "priority": 100,
+        "visibility": "participants_only"
+    },
+    {
+        "title": "Spatial awareness of locations",
+        "content": "[Sight-Line & Location Confinement: Characters perceive and react ONLY to what is physically visible, audible, or tactile in their immediate room. Zero off-screen awareness, remote communication, or mind-reading across separate locations.]",
+        "trigger_keys": [
+            "Geographic",
+            "location"
+        ],
+        "priority": 100,
+        "visibility": "participants_only"
+    },
+    {
+        "title": "Eliminate  dialog repetition",
+        "content": "[Zero Echo Dialogue: Never repeat or paraphrase the user's exact words back as questions or confirmations (e.g., \"you say?\", \"as you put it\"). Advance the scene immediately with fresh dialogue, commands, or physical action.]",
+        "trigger_keys": [],
+        "priority": 100,
+        "visibility": "participants_only"
+    },
+    {
+        "title": "OOC DIRECTIVE: COMBAT REALISM & CONSEQUENCE ENFORCEMENT",
+        "content": "[Combat Realism & Consequences: Zero plot armor, auto-dodging, or retconned misses. Characters are mortal and vulnerable—when an attack or trap connects logically, play out the realistic trauma, shock, blood loss, incapacitation, or death cleanly without negating {{user}}'s action.]",
+        "trigger_keys": [],
+        "priority": 100,
+        "visibility": "participants_only"
+    },
+    {
+        "title": "INTERNAL AGENCY & SCENE MOMENTUM",
+        "content": "[Character Agency & Boundaries: Characters defend their established tastes, status, and boundaries when challenged. Never immediately validate an idea that clashes with their preferences—require genuine negotiation, witty pushback, or a counter-proposal.]",
+        "trigger_keys": [],
+        "priority": 100,
+        "visibility": "public"
+    }
+];
+
+async function ensureStarterToolkitDirectives(db) {
+    try {
+        const [[cntRow]] = await db.query(
+            `SELECT COUNT(*) AS cnt FROM lore_fragments WHERE fragment_type = 'toolkit'`,
+        );
+        if (Number(cntRow?.cnt || 0) > 0) {
+            return 0;
+        }
+        let inserted = 0;
+        for (const item of STARTER_TOOLKIT_DIRECTIVES) {
+            const contentHash = normalizeContentHash(item.content);
+            await db.query(
+                `INSERT INTO lore_fragments (realm_id, title, content, content_hash, fragment_type, trigger_keys, priority, visibility, is_active, is_enabled, is_constant, is_keyword_only, is_archived_arc, source_chat)
+                 VALUES (NULL, ?, ?, ?, 'toolkit', ?, ?, ?, 0, 1, 1, 0, 0, 'starter_toolkit')`,
+                [
+                    item.title,
+                    item.content,
+                    contentHash,
+                    JSON.stringify(item.trigger_keys || []),
+                    Number.isFinite(Number(item.priority)) ? Number(item.priority) : 100,
+                    item.visibility || 'participants_only',
+                ],
+            );
+            inserted++;
+        }
+        console.log(`[nexcore] Seeded ${inserted} starter toolkit directives (OFF by default).`);
+        return inserted;
+    } catch (err) {
+        console.warn('[nexcore] ensureStarterToolkitDirectives note:', err.message);
+        return 0;
+    }
 }
 
 let debugSettingsLoadedAt = 0;
