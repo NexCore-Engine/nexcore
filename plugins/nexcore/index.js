@@ -1086,6 +1086,9 @@ async function ensureLoreSettingsTable(db) {
     try {
         await db.query(`ALTER TABLE chat_sessions ADD COLUMN source_instance VARCHAR(64) DEFAULT NULL`);
     } catch { /* ignore if column already exists */ }
+    try {
+        await db.query(`ALTER TABLE chat_archive ADD COLUMN source_instance VARCHAR(64) DEFAULT NULL`);
+    } catch { /* ignore if column already exists */ }
     if (db?.driver !== 'sqlite') {
         try {
             await db.query(`ALTER TABLE lore_fragments MODIFY COLUMN visibility ENUM('public','public_lodge','staff_only','participants_only') NOT NULL DEFAULT 'participants_only'`);
@@ -8561,6 +8564,7 @@ Rules:
                         chat_id,
                         MAX(chat_type) AS chat_type,
                         MAX(group_or_char_name) AS group_or_char_name,
+                        MAX(source_instance) AS source_instance,
                         COUNT(*) AS message_count,
                         MIN(send_date) AS first_date,
                         MAX(send_date) AS last_date,
@@ -8573,6 +8577,9 @@ Rules:
                 for (const r of archRows) {
                     const cid = String(r.chat_id || '').trim().replace(/\.jsonl$/i, '');
                     if (!cid) continue;
+                    const onDisk = diskChatIds.has(cid.toLowerCase());
+                    const rowInst = String(r.source_instance || '').trim();
+                    const isRemote = !onDisk && Boolean(rowInst && rowInst !== currentInstance);
                     sessionMap.set(cid.toLowerCase(), {
                         chat_id: cid,
                         chat_type: String(r.chat_type || 'individual'),
@@ -8582,11 +8589,11 @@ Rules:
                         message_count: Number(r.message_count || 0),
                         first_date: r.first_date || r.first_created || null,
                         last_date: r.last_date || r.last_created || null,
-                        source_instance: null,
-                        is_remote: false,
-                        remote_instance: '',
+                        source_instance: rowInst || null,
+                        is_remote: isRemote,
+                        remote_instance: isRemote ? rowInst : '',
                         is_deleted: false,
-                        is_orphaned: !diskChatIds.has(cid.toLowerCase()),
+                        is_orphaned: isRemote ? false : !onDisk,
                     });
                 }
             } catch { /* optional table */ }
@@ -8613,7 +8620,7 @@ Rules:
                     const sCnt = Number(s.message_count || 0);
                     const isDel = Boolean(s.is_deleted);
                     const onDisk = diskChatIds.has(key);
-                    const rowInst = String(s.source_instance || '').trim();
+                    const rowInst = String(s.source_instance || prev?.source_instance || '').trim();
                     const isRemote = !onDisk && Boolean(rowInst && rowInst !== currentInstance);
                     if (prev) {
                         prev.session_count = Math.max(prev.session_count, sCnt);
@@ -9061,7 +9068,7 @@ Rules:
             if (!chatId || !Number.isInteger(messageIndex) || messageIndex < 0) continue;
 
             const messageHash = computeArchiveMessageHash(chatType, chatId, messageIndex, senderName, content);
-            valid.push([chatType, chatId, groupOrChar, messageIndex, senderName, isUser, sendDate, content, messageHash]);
+            valid.push([chatType, chatId, groupOrChar, messageIndex, senderName, isUser, sendDate, content, messageHash, getNexcoreInstanceId()]);
         }
 
         if (valid.length === 0) {
@@ -9070,16 +9077,18 @@ Rules:
 
         const db = getPool();
         try {
+            await ensureLoreSettingsTable(db);
             const [result] = await db.query(
                 `
                 INSERT INTO chat_archive (
                     chat_type, chat_id, group_or_char_name, message_index,
-                    sender_name, is_user, send_date, content, message_hash
+                    sender_name, is_user, send_date, content, message_hash, source_instance
                 )
                 VALUES ?
                 ON DUPLICATE KEY UPDATE
                     group_or_char_name = VALUES(group_or_char_name),
-                    send_date = COALESCE(VALUES(send_date), send_date)
+                    send_date = COALESCE(VALUES(send_date), send_date),
+                    source_instance = COALESCE(VALUES(source_instance), source_instance)
                 `,
                 [valid],
             );

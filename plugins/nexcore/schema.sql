@@ -117,6 +117,7 @@ CREATE TABLE IF NOT EXISTS `character_sprite_sets` (
 CREATE TABLE IF NOT EXISTS `chat_archive` (
   `archive_id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
   `realm_id` int(10) unsigned DEFAULT NULL,
+  `source_instance` varchar(64) DEFAULT NULL,
   `source_chat_file` varchar(255) DEFAULT NULL,
   `chat_type` enum('individual','group') NOT NULL,
   `chat_id` varchar(255) NOT NULL,
