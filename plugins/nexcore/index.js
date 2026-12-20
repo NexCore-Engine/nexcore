@@ -512,6 +512,17 @@ let loreSettingsInitPromise = null;
             trigger_keys: ['restart', 'pm2', 'cache', 'ctrl+shift+r', 'sync', 'checklist'],
             content: '1) Hard-reload browser (Ctrl+Shift+R) after frontend updates. 2) Run Sync ST Chars if a character is missing from entities. 3) Confirm home_realm_id matches the active realm. 4) Check DB Health & Server Logs in Admin Tools. 5) Use diagnose_system / diagnose_wardrobe / diagnose_spatial for exact live counts.',
         },
+        {
+            title: 'NexCore Guide: Real Runtime Flow, Prompt Hooks & Model Selection',
+            trigger_keys: ['runtime flow', 'generate_interceptor', 'lodgeLoreInterceptor', 'setExtensionPrompt', 'hooks', 'events', 'model selection', 'api connections', 'flowchart', 'event trigger'],
+            content: [
+                'NexCore runs directly through SillyTavern\'s native extension interceptor and event hooks (there is NO "Flowchart extension" or "Event Trigger" node system):',
+                '1) Pre-generation hook: manifest.json registers "generate_interceptor": "lodgeLoreInterceptor", which calls queryLodgeLore(chat) -> POST /api/plugins/nexcore/query.',
+                '2) Prompt injection (context.setExtensionPrompt): injects AGENCY_PROMPT_KEY (depth 1: agencyDirective + directorCapability with [[DB_QUERY: ...]]), PROMPT_KEY (tier1Prompt wrapped in <lodge_lore>...</lodge_lore>), RELATED_INFO_PROMPT_KEY (depth 1: tier2RelatedInfo), EPISODIC_PROMPT_KEY (depth 1: tier3EpisodicMemory), DIRECTOR_QUERY_PROMPT_KEY (depth 0: one-shot pendingDirectorQueryResult), and AUTHORS_NOTES_PROMPT_KEY (+ _d<depth> for modular Author\'s Notes).',
+                '3) Post-reply hooks (context.eventSource.on): USER_MESSAGE_RENDERED resets directorQueryHopCount = 0 and calls archiveMessageAtIndex + triggerAttireDeltaForMessage; MESSAGE_RECEIVED calls archiveMessageAtIndex, maybeTriggerAutoDistill, handleStageSpriteForMessage, and triggers nc:scene-location-check; CHARACTER_MESSAGE_RENDERED calls archiveMessageAtIndex, handleStageSpriteForMessage, handleDirectorDbQueryTag, runDistillWhenIdle -> maybeTriggerAutoDistill (POST /api/plugins/nexcore/distill), renderSomaticPillForMessage, triggerAttireDeltaForMessage, and POST /api/plugins/nexcore/environment/<realm>/advance (skipped in Director_Booth).',
+                '4) Model selection: The main RP chat model is chosen in SillyTavern\'s API Connections panel (plug icon), NOT NexCore General Config (which only configures NexCore\'s own background worker/side endpoints such as Distill, Attire Sim, and Polish).',
+            ].join(' '),
+        },
     ];
 
     const NEXCORE_TUTORIAL_LESSONS = [
