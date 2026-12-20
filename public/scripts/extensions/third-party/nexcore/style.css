@@ -4085,7 +4085,8 @@ dialog.lodge-lore-slots-dialog::backdrop {
 .nc-spatial-body { display: grid; grid-template-columns: 1fr 270px; gap: 10px; flex: 1 1 auto; min-height: 0; }
 @media (max-width: 860px) { .nc-spatial-body { grid-template-columns: 1fr; } }
 
-.nc-cl-filters-toggle {
+.nc-cl-filters-toggle,
+.nc-wl-filters-toggle {
     display: none;
 }
 
@@ -4161,6 +4162,66 @@ dialog.lodge-lore-slots-dialog::backdrop {
 
     .lodge-lore-modal.nc-cl-modal .lodge-lore-archive-card {
         padding: 8px 10px;
+    }
+
+    .lodge-lore-modal.nc-wl-modal {
+        height: auto;
+        max-height: 78dvh;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+        gap: 6px;
+        padding-right: 2px;
+    }
+
+    .lodge-lore-modal.nc-wl-modal .lodge-lore-modal-header {
+        flex-wrap: wrap;
+        gap: 2px;
+        margin-bottom: 2px !important;
+    }
+
+    .lodge-lore-modal.nc-wl-modal .nc-wl-subtitle,
+    .lodge-lore-modal.nc-wl-modal .nc-wl-lmi-sub {
+        font-size: 0.74em !important;
+    }
+
+    .lodge-lore-modal.nc-wl-modal #nc_wl_lmi_header {
+        padding: 6px 8px !important;
+        margin-bottom: 2px !important;
+        gap: 6px !important;
+    }
+
+    .lodge-lore-modal.nc-wl-modal .nc-wl-filters-toggle {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+    }
+
+    .lodge-lore-modal.nc-wl-modal .nc-wl-filters-toggle.is-active {
+        outline: 1px solid var(--SmartThemeQuoteColor, #d4af37);
+    }
+
+    .lodge-lore-modal.nc-wl-modal .lodge-lore-modal-toolbar {
+        display: none;
+        padding: 6px 8px;
+        gap: 6px;
+    }
+
+    .lodge-lore-modal.nc-wl-modal .lodge-lore-modal-toolbar.is-open {
+        display: flex;
+    }
+
+    .lodge-lore-modal.nc-wl-modal .lodge-lore-modal-toolbar input,
+    .lodge-lore-modal.nc-wl-modal .lodge-lore-modal-toolbar select {
+        flex: 1 1 100%;
+        max-width: none !important;
+    }
+
+    .lodge-lore-modal.nc-wl-modal .lodge-lore-table-wrap {
+        flex: 0 0 auto;
+        min-height: 0;
+        overflow-y: visible;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
     }
 }
 .nc-spatial-viewport { position: relative; overflow: hidden; border: 1px solid var(--nc-border); border-radius: 8px; background-color: var(--nc-bg-modal, #0b0d12); background-image: linear-gradient(to right, rgba(148,163,184,0.09) 1px, transparent 1px), linear-gradient(to bottom, rgba(148,163,184,0.09) 1px, transparent 1px); background-size: 40px 40px; cursor: grab; user-select: none; min-height: 380px; }

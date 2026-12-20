@@ -4670,15 +4670,15 @@ async function openDbHygieneModal(onDone = null) {
 async function openManageFragmentsModal() {
     const context = SillyTavern.getContext();
     const $modal = $(`
-        <div class="lodge-lore-modal">
+        <div class="lodge-lore-modal nc-wl-modal">
             <div class="lodge-lore-modal-header" style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
                 <h3 style="margin:0;">World Ledger (WL)</h3>
-                <span style="font-size:0.8em;color:var(--nc-text-muted);">Structured Lore, Memory &amp; Diagnostic Reference</span>
+                <span class="nc-wl-subtitle" style="font-size:0.8em;color:var(--nc-text-muted);">Structured Lore, Memory &amp; Diagnostic Reference</span>
             </div>
             <div id="nc_wl_lmi_header" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding:7px 12px;margin-bottom:8px;border:1px solid var(--nc-border,#333);border-radius:8px;background:rgba(255,255,255,0.03);font-size:0.82em;">
                 <div style="display:flex;align-items:center;flex-wrap:wrap;gap:8px;">
                     <strong style="letter-spacing:0.03em;white-space:nowrap;">Lore &amp; Memory Index (LMI)</strong>
-                    <span style="color:var(--nc-text-muted);font-size:0.95em;">Lore Entries &bull; Preset / Reasoning Guidance &bull; Memory &amp; Diagnostic Reference</span>
+                    <span class="nc-wl-lmi-sub" style="color:var(--nc-text-muted);font-size:0.95em;">Lore Entries &bull; Preset / Reasoning Guidance &bull; Memory &amp; Diagnostic Reference</span>
                 </div>
                 <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
                     <button type="button" class="menu_button nc-lmi-quick is-active" data-type="all" style="width:auto;display:inline-flex;align-items:center;white-space:nowrap;flex-shrink:0;padding:4px 11px;font-size:11.5px;line-height:1.2;border-radius:999px;outline:1px solid var(--SmartThemeQuoteColor,#d4af37);">All Index</button>
@@ -4686,6 +4686,7 @@ async function openManageFragmentsModal() {
                     <button type="button" class="menu_button nc-lmi-quick" data-type="episodic_memory" style="width:auto;display:inline-flex;align-items:center;white-space:nowrap;flex-shrink:0;padding:4px 11px;font-size:11.5px;line-height:1.2;border-radius:999px;">Memories</button>
                     <button type="button" class="menu_button nc-lmi-quick" data-type="toolkit" title="Preset, Reasoning &amp; Diagnostic Directives" style="width:auto;display:inline-flex;align-items:center;white-space:nowrap;flex-shrink:0;padding:4px 11px;font-size:11.5px;line-height:1.2;border-radius:999px;">Directives</button>
                     <button type="button" id="nc_lmi_orphaned_pill" class="menu_button nc-lmi-orphan-pill" title="Show unassigned or dangling entries" style="width:auto;display:inline-flex;align-items:center;white-space:nowrap;flex-shrink:0;padding:4px 11px;font-size:11.5px;line-height:1.2;border-radius:999px;">Orphaned</button>
+                    <button type="button" id="nc_wl_filters_toggle" class="menu_button nc-wl-filters-toggle" title="Show or hide search &amp; action filters" style="width:auto;white-space:nowrap;flex-shrink:0;padding:4px 10px;font-size:11.5px;line-height:1.2;border-radius:999px;"><i class="fa-solid fa-sliders"></i> Filters</button>
                 </div>
             </div>
             <div class="lodge-lore-modal-toolbar">
@@ -4793,6 +4794,12 @@ async function openManageFragmentsModal() {
         </div>
     `);
 
+    $modal.find('#nc_wl_filters_toggle').on('click', function () {
+        const $tb = $modal.find('.lodge-lore-modal-toolbar');
+        const nextOpen = !$tb.hasClass('is-open');
+        $tb.toggleClass('is-open', nextOpen);
+        $(this).toggleClass('is-active', nextOpen);
+    });
     const $search = $modal.find('#lodge_lore_mgr_search');
     const $filter = $modal.find('#lodge_lore_mgr_filter');
     const $type = $modal.find('#lodge_lore_mgr_type');
