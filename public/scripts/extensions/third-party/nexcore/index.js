@@ -4667,6 +4667,204 @@ async function openDbHygieneModal(onDone = null) {
     });
 }
 
+/**
+ * Shared SillyTavern World Info (.json) lorebook import helper used by both
+ * General Config and the World Ledger toolbar.
+ * Preserves Extensions drawer state, vets JSON, prompts for target realm,
+ * posts to /lorebook/import, and reports summary counts.
+ */
+async function triggerNexcoreLorebookImport({ file, $status = null, defaultRealmId = null, onSuccess = null } = {}) {
+    if (!file) return null;
+    const context = SillyTavern.getContext();
+    const drawerState = $('dialog[open]').length ? null : captureEntryDrawerState();
+    const setStatus = (msg, color) => {
+        if ($status && $status.length) {
+            $status.text(msg);
+            if (color) $status.css('color', color);
+        }
+    };
+
+    try {
+        setStatus(`Validating "${file.name}"...`, 'var(--nc-text-muted, #aaa)');
+        const raw = await file.text();
+        if (!raw || !raw.trim()) {
+            throw new Error('Selected file is empty.');
+        }
+        let parsed;
+        try {
+            parsed = JSON.parse(raw);
+        } catch (parseErr) {
+            throw new Error(`Invalid JSON syntax: ${parseErr.message}`);
+        }
+        if (!parsed || typeof parsed !== 'object') {
+            throw new Error('JSON root must be an object or array of World Info entries.');
+        }
+        if (
+            (typeof parsed.spec === 'string' && /^chara_card/i.test(parsed.spec))
+            || (parsed.name && (parsed.first_mes !== undefined || parsed.mes_example !== undefined || parsed.description !== undefined) && !parsed.entries)
+        ) {
+            throw new Error('This looks like a SillyTavern Character Card JSON, not a World Info (Lorebook) JSON.');
+        }
+
+        const rawContainer = parsed.entries !== undefined ? parsed.entries : parsed;
+        let candidateList = [];
+        if (Array.isArray(rawContainer)) {
+            candidateList = rawContainer;
+        } else if (rawContainer && typeof rawContainer === 'object') {
+            candidateList = Object.values(rawContainer);
+        } else {
+            throw new Error('Missing World Info "entries" object or array.');
+        }
+
+        const validEntries = [];
+        let invalidCount = 0;
+        for (let i = 0; i < candidateList.length; i++) {
+            const e = candidateList[i];
+            if (!e || typeof e !== 'object' || Array.isArray(e)) {
+                invalidCount++;
+                continue;
+            }
+            const content = String(e.content ?? '').trim();
+            const keys = Array.isArray(e.key)
+                ? e.key.map(k => String(k || '').trim()).filter(Boolean)
+                : (typeof e.keys === 'string' ? e.keys.split(',').map(s => s.trim()).filter(Boolean) : (Array.isArray(e.keys) ? e.keys.map(k => String(k || '').trim()).filter(Boolean) : []));
+            if (!content) {
+                invalidCount++;
+                continue;
+            }
+            validEntries.push({
+                ...e,
+                uid: e.uid !== undefined && e.uid !== null ? e.uid : i,
+                key: keys,
+                comment: String(e.comment ?? e.name ?? keys[0] ?? `Entry #${i}`).trim(),
+                content,
+            });
+        }
+        if (!validEntries.length) {
+            throw new Error(`No valid World Info entries found (${invalidCount} invalid/empty item(s)).`);
+        }
+
+        setStatus(`Loading available realms for "${file.name}" (${validEntries.length} valid entries)...`, 'var(--nc-text-muted, #aaa)');
+        const [realmsResp, healthResp] = await Promise.all([
+            fetch(`${API_BASE}/realms`, { headers: context.getRequestHeaders() }).then(r => r.json()).catch(() => ({ realms: [] })),
+            fetch(`${API_BASE}/health`, { headers: context.getRequestHeaders() }).then(r => r.json()).catch(() => ({})),
+        ]);
+        const realmList = Array.isArray(realmsResp?.realms) ? realmsResp.realms : (Array.isArray(realmsResp) ? realmsResp : []);
+        if (!realmList.length) {
+            throw new Error('No realms found in active database.');
+        }
+        const activeDbName = healthResp?.database || 'active DB';
+        const numericDefault = Number(defaultRealmId);
+        const validDefault = Number.isInteger(numericDefault) && numericDefault > 0
+            && realmList.some(r => Number(r.realm_id) === numericDefault)
+            ? String(numericDefault)
+            : '';
+
+        const selectedRealm = await new Promise((resolve) => {
+            $('#nc_cfg_realm_pick_overlay').remove();
+            const opts = realmList
+                .map(r => `<option value="${escapeHtml(String(r.realm_id))}">#${escapeHtml(String(r.realm_id))} ${escapeHtml(r.realm_name || r.realm_slug)} [${escapeHtml(r.realm_slug || '')}]</option>`)
+                .join('');
+            const $pick = $(`
+                <div id="nc_cfg_realm_pick_overlay" style="position:fixed;inset:0;z-index:2147483100;background:rgba(0,0,0,0.78);display:flex;align-items:center;justify-content:center;padding:16px;">
+                    <div style="width:min(92vw,460px);background:var(--nc-bg-modal,#141414);color:var(--nc-text,#eee);border:1px solid var(--nc-border,#444);border-radius:10px;box-shadow:0 20px 54px rgba(0,0,0,0.75);overflow:hidden;font-size:13px;">
+                        <div style="padding:11px 15px;border-bottom:1px solid var(--nc-border,#333);background:var(--nc-bg-elevated,#1d1d1d);">
+                            <strong style="font-size:13.5px;">Select Target Realm for Lorebook Import</strong>
+                        </div>
+                        <div style="padding:14px 15px;line-height:1.5;">
+                            <div style="margin-bottom:10px;opacity:0.9;">
+                                File: <b>${escapeHtml(file.name)}</b><br>
+                                Validated Entries: <b>${validEntries.length}</b> (${invalidCount} skipped pre-check)<br>
+                                Active DB: <b>${escapeHtml(activeDbName)}</b>
+                            </div>
+                            <label style="display:block;margin-bottom:6px;font-weight:600;">Destination Realm (required):</label>
+                            <select id="nc_cfg_import_realm_sel" class="text_pole" style="width:100%;">
+                                <option value="">-- Select Target Realm --</option>
+                                ${opts}
+                            </select>
+                        </div>
+                        <div style="padding:10px 15px;border-top:1px solid var(--nc-border,#333);display:flex;justify-content:flex-end;gap:8px;">
+                            <button id="nc_cfg_pick_cancel" class="menu_button nexcore-action-btn nexcore-action-btn--secondary" type="button">Cancel</button>
+                            <button id="nc_cfg_pick_confirm" class="menu_button nexcore-action-btn nexcore-action-btn--primary" type="button" disabled>Import to Selected Realm</button>
+                        </div>
+                    </div>
+                </div>
+            `);
+            if (validDefault) {
+                $pick.find('#nc_cfg_import_realm_sel').val(validDefault);
+                $pick.find('#nc_cfg_pick_confirm').prop('disabled', false);
+            }
+            const done = (val) => {
+                $pick.remove();
+                resolve(val);
+            };
+            $pick.find('#nc_cfg_import_realm_sel').on('change', function () {
+                $pick.find('#nc_cfg_pick_confirm').prop('disabled', !String($(this).val() || '').trim());
+            });
+            $pick.find('#nc_cfg_pick_cancel').on('click', () => done(null));
+            $pick.find('#nc_cfg_pick_confirm').on('click', () => {
+                const val = String($pick.find('#nc_cfg_import_realm_sel').val() || '').trim();
+                done(val || null);
+            });
+            $pick.on('click', (e) => {
+                if (e.target === $pick[0]) done(null);
+            });
+            appendTopLayerOverlay($pick);
+        });
+
+        if (!selectedRealm) {
+            setStatus('Import cancelled (no target realm selected).', 'var(--nc-text-muted, #aaa)');
+            return null;
+        }
+
+        const ridParam = selectedRealm;
+        setStatus(`Importing ${validEntries.length} valid entries into realm #${ridParam} (${activeDbName})...`, 'var(--nc-text-muted, #aaa)');
+
+        const res = await fetch(`${API_BASE}/lorebook/import`, {
+            method: 'POST',
+            headers: { ...context.getRequestHeaders(), 'Content-Type': 'application/json' },
+            body: JSON.stringify({ realm_id: ridParam, entries: validEntries, source_lorebook: file.name }),
+        });
+        const d = await res.json().catch(() => ({ ok: false, error: `HTTP ${res.status}` }));
+        if (!res.ok || !d?.ok) throw new Error(d?.error || `HTTP ${res.status}`);
+
+        const sr = d.skip_reasons || {};
+        const reasonBits = [];
+        if (sr.already_exists) reasonBits.push(`${sr.already_exists} already in realm`);
+        if (sr.empty_content) reasonBits.push(`${sr.empty_content} empty content`);
+        if (sr.invalid_entry || invalidCount) reasonBits.push(`${Number(sr.invalid_entry || 0) + invalidCount} invalid`);
+        const totalSkipped = Number(d.skipped || 0) + invalidCount;
+        const skipDetail = reasonBits.length ? ` (${reasonBits.join(', ')})` : '';
+        const summary = `Imported ${d.imported} entries into ${d.realm_name || `realm #${d.realm_id}`} (${d.database || 'active DB'}) — ${d.linked_parents} parent links, ${d.non_spatial_hidden} non-spatial hidden, ${totalSkipped} skipped${skipDetail}.`;
+        setStatus(summary, '#4ade80');
+        fetch(`${API_BASE}/debug/turn-event`, {
+            method: 'POST',
+            headers: { ...context.getRequestHeaders(), 'Content-Type': 'application/json' },
+            body: JSON.stringify({ event: 'lorebook_import', file: file.name, imported: d.imported, skipped: totalSkipped, realm_id: d.realm_id, database: d.database }),
+        }).catch(() => {});
+        if (typeof toastr !== 'undefined') toastr.success(summary);
+        if (typeof onSuccess === 'function') {
+            await onSuccess(d, summary);
+        }
+        return d;
+    } catch (err) {
+        const msg = `Lorebook import failed: ${err.message}`;
+        setStatus(msg, '#f87171');
+        console.warn('[nexcore] Lorebook import failed:', err);
+        fetch(`${API_BASE}/debug/turn-event`, {
+            method: 'POST',
+            headers: { ...context.getRequestHeaders(), 'Content-Type': 'application/json' },
+            body: JSON.stringify({ event: 'lorebook_import_error', file: file.name, error: err.message }),
+        }).catch(() => {});
+        if (typeof toastr !== 'undefined') toastr.error(msg);
+        return null;
+    } finally {
+        if (drawerState && !$('dialog[open]').length) {
+            restoreEntryDrawerState(drawerState);
+        }
+    }
+}
+
 async function openManageFragmentsModal() {
     const context = SillyTavern.getContext();
     const $modal = $(`
@@ -4749,6 +4947,10 @@ async function openManageFragmentsModal() {
                 <button id="nc_kb_spatial_map_btn" class="menu_button nexcore-action-btn nexcore-action-btn--secondary" type="button" title="Open Interactive 2D Architectural Spatial Map">
                     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg> Spatial Map
                 </button>
+                <button id="nc_wl_import_lorebook_btn" class="menu_button nexcore-action-btn nexcore-action-btn--secondary" type="button" style="white-space:nowrap;flex-shrink:0;" title="Import a SillyTavern World Info (.json) lorebook into a realm">
+                    <i class="fa-solid fa-file-import"></i> Import Lorebook
+                </button>
+                <input type="file" id="nc_wl_import_lorebook_file" accept=".json,application/json" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0;" />
             </div>
             <div id="lodge_lore_mgr_compare_bar" class="lodge-lore-bulk-bar" style="display:none;">
                 <span>Selected: <strong id="lodge_lore_mgr_sel_count">0</strong></span>
@@ -4917,6 +5119,37 @@ async function openManageFragmentsModal() {
     });
     $modal.find('#lodge_lore_mgr_hygiene_btn').on('click', () => openDbHygieneModal(reload));
     $modal.find('#nc_kb_spatial_map_btn').on('click', () => openSpatialMapModal());
+    $modal.find('#nc_wl_import_lorebook_btn').on('click', () => {
+        const inputEl = $modal.find('#nc_wl_import_lorebook_file')[0];
+        if (!inputEl) return;
+        inputEl.value = '';
+        inputEl.click();
+    });
+    $modal.find('#nc_wl_import_lorebook_file').on('change', async function () {
+        const file = this.files && this.files[0];
+        if (!file) return;
+        const filterVal = String($filter.val() || '');
+        const realmMatch = filterVal.match(/^realm_(\d+)$/);
+        const defaultRealmId = realmMatch ? Number(realmMatch[1]) : null;
+        try {
+            await triggerNexcoreLorebookImport({
+                file,
+                $status,
+                defaultRealmId,
+                onSuccess: async (_d, summary) => {
+                    arcsLoaded = false;
+                    try {
+                        const rFresh = await fetchRealms();
+                        if (Array.isArray(rFresh?.realms)) cachedRealmsData = rFresh.realms;
+                    } catch { /* ignore */ }
+                    await reload();
+                    $status.text(summary).css('color', '#4ade80');
+                },
+            });
+        } finally {
+            this.value = '';
+        }
+    });
 
     $modal.find('#nc_kb_bulk_realm_sel').on('change', function () {
         $modal.find('#nc_kb_bulk_move_btn').prop('disabled', selectedIds.size === 0 || !$(this).val());
@@ -15942,171 +16175,12 @@ jQuery(async () => {
             });
             $overlay.on('change', '#nc_cfg_import_lorebook_file', async function () {
                 const file = this.files && this.files[0];
-                const $st = $overlay.find('#nc_cfg_import_status');
                 if (!file) return;
-                const setStatus = (msg, isErr = false) => {
-                    $st.text(msg).css('color', isErr ? '#f87171' : '#4ade80');
-                };
                 try {
-                    $st.text(`Validating "${file.name}"...`).css('color', 'var(--nc-text-muted, #aaa)');
-                    const raw = await file.text();
-                    if (!raw || !raw.trim()) {
-                        throw new Error('Selected file is empty.');
-                    }
-                    let parsed;
-                    try {
-                        parsed = JSON.parse(raw);
-                    } catch (parseErr) {
-                        throw new Error(`Invalid JSON syntax: ${parseErr.message}`);
-                    }
-                    if (!parsed || typeof parsed !== 'object') {
-                        throw new Error('JSON root must be an object or array of World Info entries.');
-                    }
-                    if (
-                        (typeof parsed.spec === 'string' && /^chara_card/i.test(parsed.spec))
-                        || (parsed.name && (parsed.first_mes !== undefined || parsed.mes_example !== undefined || parsed.description !== undefined) && !parsed.entries)
-                    ) {
-                        throw new Error('This looks like a SillyTavern Character Card JSON, not a World Info (Lorebook) JSON.');
-                    }
-
-                    const rawContainer = parsed.entries !== undefined ? parsed.entries : parsed;
-                    let candidateList = [];
-                    if (Array.isArray(rawContainer)) {
-                        candidateList = rawContainer;
-                    } else if (rawContainer && typeof rawContainer === 'object') {
-                        candidateList = Object.values(rawContainer);
-                    } else {
-                        throw new Error('Missing World Info "entries" object or array.');
-                    }
-
-                    const validEntries = [];
-                    let invalidCount = 0;
-                    for (let i = 0; i < candidateList.length; i++) {
-                        const e = candidateList[i];
-                        if (!e || typeof e !== 'object' || Array.isArray(e)) {
-                            invalidCount++;
-                            continue;
-                        }
-                        const content = String(e.content ?? '').trim();
-                        const keys = Array.isArray(e.key)
-                            ? e.key.map(k => String(k || '').trim()).filter(Boolean)
-                            : (typeof e.keys === 'string' ? e.keys.split(',').map(s => s.trim()).filter(Boolean) : (Array.isArray(e.keys) ? e.keys.map(k => String(k || '').trim()).filter(Boolean) : []));
-                        if (!content) {
-                            invalidCount++;
-                            continue;
-                        }
-                        validEntries.push({
-                            ...e,
-                            uid: e.uid !== undefined && e.uid !== null ? e.uid : i,
-                            key: keys,
-                            comment: String(e.comment ?? e.name ?? keys[0] ?? `Entry #${i}`).trim(),
-                            content,
-                        });
-                    }
-                    if (!validEntries.length) {
-                        throw new Error(`No valid World Info entries found (${invalidCount} invalid/empty item(s)).`);
-                    }
-
-                    $st.text(`Loading available realms for "${file.name}" (${validEntries.length} valid entries)...`).css('color', 'var(--nc-text-muted, #aaa)');
-                    const [realmsResp, healthResp] = await Promise.all([
-                        fetch(`${API_BASE}/realms`, { headers: context.getRequestHeaders() }).then(r => r.json()).catch(() => ({ realms: [] })),
-                        fetch(`${API_BASE}/health`, { headers: context.getRequestHeaders() }).then(r => r.json()).catch(() => ({})),
-                    ]);
-                    const realmList = Array.isArray(realmsResp?.realms) ? realmsResp.realms : (Array.isArray(realmsResp) ? realmsResp : []);
-                    if (!realmList.length) {
-                        throw new Error('No realms found in active database.');
-                    }
-                    const activeDbName = healthResp?.database || 'active DB';
-
-                    const selectedRealm = await new Promise((resolve) => {
-                        $('#nc_cfg_realm_pick_overlay').remove();
-                        const opts = realmList
-                            .map(r => `<option value="${escapeHtml(String(r.realm_id))}">#${escapeHtml(String(r.realm_id))} ${escapeHtml(r.realm_name || r.realm_slug)} [${escapeHtml(r.realm_slug || '')}]</option>`)
-                            .join('');
-                        const $pick = $(`
-                            <div id="nc_cfg_realm_pick_overlay" style="position:fixed;inset:0;z-index:2147483100;background:rgba(0,0,0,0.78);display:flex;align-items:center;justify-content:center;padding:16px;">
-                                <div style="width:min(92vw,460px);background:var(--nc-bg-modal,#141414);color:var(--nc-text,#eee);border:1px solid var(--nc-border,#444);border-radius:10px;box-shadow:0 20px 54px rgba(0,0,0,0.75);overflow:hidden;font-size:13px;">
-                                    <div style="padding:11px 15px;border-bottom:1px solid var(--nc-border,#333);background:var(--nc-bg-elevated,#1d1d1d);">
-                                        <strong style="font-size:13.5px;">Select Target Realm for Lorebook Import</strong>
-                                    </div>
-                                    <div style="padding:14px 15px;line-height:1.5;">
-                                        <div style="margin-bottom:10px;opacity:0.9;">
-                                            File: <b>${escapeHtml(file.name)}</b><br>
-                                            Validated Entries: <b>${validEntries.length}</b> (${invalidCount} skipped pre-check)<br>
-                                            Active DB: <b>${escapeHtml(activeDbName)}</b>
-                                        </div>
-                                        <label style="display:block;margin-bottom:6px;font-weight:600;">Destination Realm (required):</label>
-                                        <select id="nc_cfg_import_realm_sel" class="text_pole" style="width:100%;">
-                                            <option value="">-- Select Target Realm --</option>
-                                            ${opts}
-                                        </select>
-                                    </div>
-                                    <div style="padding:10px 15px;border-top:1px solid var(--nc-border,#333);display:flex;justify-content:flex-end;gap:8px;">
-                                        <button id="nc_cfg_pick_cancel" class="menu_button nexcore-action-btn nexcore-action-btn--secondary" type="button">Cancel</button>
-                                        <button id="nc_cfg_pick_confirm" class="menu_button nexcore-action-btn nexcore-action-btn--primary" type="button" disabled>Import to Selected Realm</button>
-                                    </div>
-                                </div>
-                            </div>
-                        `);
-                        const done = (val) => {
-                            $pick.remove();
-                            resolve(val);
-                        };
-                        $pick.find('#nc_cfg_import_realm_sel').on('change', function () {
-                            $pick.find('#nc_cfg_pick_confirm').prop('disabled', !String($(this).val() || '').trim());
-                        });
-                        $pick.find('#nc_cfg_pick_cancel').on('click', () => done(null));
-                        $pick.find('#nc_cfg_pick_confirm').on('click', () => {
-                            const val = String($pick.find('#nc_cfg_import_realm_sel').val() || '').trim();
-                            done(val || null);
-                        });
-                        $pick.on('click', (e) => {
-                            if (e.target === $pick[0]) done(null);
-                        });
-                        appendTopLayerOverlay($pick);
+                    await triggerNexcoreLorebookImport({
+                        file,
+                        $status: $overlay.find('#nc_cfg_import_status'),
                     });
-
-                    if (!selectedRealm) {
-                        $st.text('Import cancelled (no target realm selected).').css('color', 'var(--nc-text-muted, #aaa)');
-                        return;
-                    }
-
-                    const ridParam = selectedRealm;
-                    $st.text(`Importing ${validEntries.length} valid entries into realm #${ridParam} (${activeDbName})...`).css('color', 'var(--nc-text-muted, #aaa)');
-
-                    const res = await fetch(`${API_BASE}/lorebook/import`, {
-                        method: 'POST',
-                        headers: { ...context.getRequestHeaders(), 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ realm_id: ridParam, entries: validEntries, source_lorebook: file.name }),
-                    });
-                    const d = await res.json().catch(() => ({ ok: false, error: `HTTP ${res.status}` }));
-                    if (!res.ok || !d?.ok) throw new Error(d?.error || `HTTP ${res.status}`);
-
-                    const sr = d.skip_reasons || {};
-                    const reasonBits = [];
-                    if (sr.already_exists) reasonBits.push(`${sr.already_exists} already in realm`);
-                    if (sr.empty_content) reasonBits.push(`${sr.empty_content} empty content`);
-                    if (sr.invalid_entry || invalidCount) reasonBits.push(`${Number(sr.invalid_entry || 0) + invalidCount} invalid`);
-                    const totalSkipped = Number(d.skipped || 0) + invalidCount;
-                    const skipDetail = reasonBits.length ? ` (${reasonBits.join(', ')})` : '';
-                    const summary = `Imported ${d.imported} entries into ${d.realm_name || `realm #${d.realm_id}`} (${d.database || 'active DB'}) — ${d.linked_parents} parent links, ${d.non_spatial_hidden} non-spatial hidden, ${totalSkipped} skipped${skipDetail}.`;
-                    setStatus(summary, false);
-                    fetch(`${API_BASE}/debug/turn-event`, {
-                        method: 'POST',
-                        headers: { ...context.getRequestHeaders(), 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ event: 'lorebook_import', file: file.name, imported: d.imported, skipped: Number(d.skipped || 0) + invalidCount, realm_id: d.realm_id, database: d.database }),
-                    }).catch(() => {});
-                    if (typeof toastr !== 'undefined') toastr.success(summary);
-                } catch (err) {
-                    const msg = `Lorebook import failed: ${err.message}`;
-                    setStatus(msg, true);
-                    console.warn('[nexcore] Lorebook import failed:', err);
-                    fetch(`${API_BASE}/debug/turn-event`, {
-                        method: 'POST',
-                        headers: { ...context.getRequestHeaders(), 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ event: 'lorebook_import_error', file: file.name, error: err.message }),
-                    }).catch(() => {});
-                    if (typeof toastr !== 'undefined') toastr.error(msg);
                 } finally {
                     this.value = '';
                 }
