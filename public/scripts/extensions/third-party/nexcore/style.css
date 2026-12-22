@@ -307,6 +307,21 @@
     background: var(--ll-bg-surface);
 }
 
+#nc_roster_pane_chars {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    gap: 8px;
+    overflow: hidden;
+}
+
+#nc_roster_pane_world,
+#nc_roster_pane_rel {
+    flex: 1 1 auto;
+    min-height: 0;
+}
+
 .lodge-lore-table {
     width: 100%;
     border-collapse: collapse;
