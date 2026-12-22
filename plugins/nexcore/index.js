@@ -8704,17 +8704,11 @@ Rules:
             let orderBy = 'send_date DESC, archive_id DESC';
 
             if (q) {
-                const tokens = q.replace(/[+\-><()~*@"%]/g, ' ').trim().split(/\s+/).filter(Boolean);
-                const hasLongToken = tokens.some(t => t.length >= 3);
-                if (q.length >= 3 && hasLongToken) {
-                    const booleanQuery = tokens.map(t => (t.length >= 3 ? `+${t}*` : t)).join(' ');
-                    conditions.push('MATCH(content) AGAINST(? IN BOOLEAN MODE)');
-                    params.push(booleanQuery);
-                    scoreSelect = 'MATCH(content) AGAINST(? IN BOOLEAN MODE) AS relevance';
-                    orderBy = 'relevance DESC, send_date DESC, archive_id DESC';
-                } else {
-                    conditions.push('content LIKE ?');
-                    params.push(`%${q}%`);
+                const tokens = q.split(/\s+/).filter(Boolean);
+                for (const tok of tokens) {
+                    const like = `%${tok.toLowerCase()}%`;
+                    conditions.push('(LOWER(content) LIKE ? OR LOWER(chat_id) LIKE ? OR LOWER(group_or_char_name) LIKE ? OR LOWER(sender_name) LIKE ?)');
+                    params.push(like, like, like, like);
                 }
             }
 
@@ -8940,9 +8934,40 @@ Rules:
                     || s.chat_id.toLowerCase().includes(character));
             }
             if (q) {
+                const tokens = q.split(/\s+/).filter(Boolean);
+                const matchedChatIds = new Set();
+                if (tokens.length > 0) {
+                    const archConds = tokens.map(() => 'LOWER(content) LIKE ?').join(' AND ');
+                    const archParams = tokens.map(t => `%${t}%`);
+                    try {
+                        const [mArch] = await db.query(
+                            `SELECT DISTINCT chat_id FROM chat_archive WHERE chat_id IS NOT NULL AND chat_id <> '' AND ${archConds}`,
+                            archParams,
+                        );
+                        for (const r of mArch) {
+                            const cid = String(r.chat_id || '').trim().replace(/\.jsonl$/i, '').toLowerCase();
+                            if (cid) matchedChatIds.add(cid);
+                        }
+                    } catch { /* optional table */ }
+                    const msgConds = tokens.map(() => 'LOWER(cm.mes) LIKE ?').join(' AND ');
+                    try {
+                        const [mSess] = await db.query(
+                            `SELECT DISTINCT cs.chat_name
+                             FROM chat_messages cm
+                             JOIN chat_sessions cs ON cs.session_id = cm.session_id
+                             WHERE cs.chat_name IS NOT NULL AND cs.chat_name <> '' AND ${msgConds}`,
+                            archParams,
+                        );
+                        for (const r of mSess) {
+                            const cid = String(r.chat_name || '').trim().replace(/\.jsonl$/i, '').toLowerCase();
+                            if (cid) matchedChatIds.add(cid);
+                        }
+                    } catch { /* optional table */ }
+                }
                 filtered = filtered.filter(s =>
                     s.chat_id.toLowerCase().includes(q)
-                    || s.group_or_char_name.toLowerCase().includes(q));
+                    || s.group_or_char_name.toLowerCase().includes(q)
+                    || matchedChatIds.has(s.chat_id.toLowerCase()));
             }
             if (onlyOrphaned) {
                 filtered = filtered.filter(s => s.is_orphaned && !s.is_remote);
