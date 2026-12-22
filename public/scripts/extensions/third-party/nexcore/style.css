@@ -4635,3 +4635,10 @@ dialog.lodge-lore-slots-dialog::backdrop {
     gap: 8px;
     font-size: 12.5px;
 }
+
+.mes.nc-chat-jump-highlight {
+    outline: 2px solid var(--SmartThemeQuoteColor, #d4af37);
+    box-shadow: 0 0 18px rgba(212, 175, 55, 0.35);
+    background: rgba(212, 175, 55, 0.08);
+    transition: box-shadow 0.3s ease, outline-color 0.3s ease;
+}

@@ -5506,6 +5506,130 @@ function buildHighlightedSnippet(content, query) {
     return html;
 }
 
+async function openChatFromLedger({ chatId, chatType, groupOrCharName, messageIndex = null, closeModal = null }) {
+    const cleanChatId = String(chatId || '').trim().replace(/\.jsonl$/i, '');
+    if (!cleanChatId) {
+        if (typeof toastr !== 'undefined') toastr.warning('Missing chat ID.');
+        return false;
+    }
+
+    const ctx = SillyTavern.getContext();
+    const isGroup = String(chatType || '').toLowerCase() === 'group';
+    const targetName = String(groupOrCharName || '').trim();
+
+    let targetGroup = null;
+    let targetCharIdx = -1;
+
+    if (isGroup) {
+        const groupsList = Array.isArray(ctx.groups) ? ctx.groups : [];
+        targetGroup = groupsList.find(g => Array.isArray(g?.chats) && g.chats.includes(cleanChatId))
+            || groupsList.find(g => g?.id === targetName || g?.name === targetName)
+            || groupsList.find(g => String(g?.name || '').toLowerCase() === targetName.toLowerCase());
+        if (!targetGroup) {
+            if (typeof toastr !== 'undefined') toastr.warning(`Group "${targetName || cleanChatId}" not found in SillyTavern.`);
+            return false;
+        }
+        if (Array.isArray(targetGroup.chats) && !targetGroup.chats.includes(cleanChatId)) {
+            if (typeof toastr !== 'undefined') toastr.warning(`Chat "${cleanChatId}" was not found in group "${targetGroup.name || targetGroup.id}".`);
+            return false;
+        }
+    } else {
+        const chars = Array.isArray(ctx.characters) ? ctx.characters : [];
+        const normName = targetName.toLowerCase();
+        targetCharIdx = chars.findIndex(c =>
+            c?.name === targetName
+            || c?.avatar === targetName
+            || String(c?.avatar || '').replace(/\.png$/i, '') === targetName);
+        if (targetCharIdx < 0 && normName) {
+            targetCharIdx = chars.findIndex(c =>
+                String(c?.name || '').toLowerCase() === normName
+                || String(c?.avatar || '').replace(/\.png$/i, '').toLowerCase() === normName);
+        }
+        if (targetCharIdx < 0) {
+            if (typeof toastr !== 'undefined') toastr.warning(`Character "${targetName || cleanChatId}" not found in SillyTavern.`);
+            return false;
+        }
+        try {
+            const chatsRes = await fetch('/api/characters/chats', {
+                method: 'POST',
+                headers: { ...ctx.getRequestHeaders(), 'Content-Type': 'application/json' },
+                body: JSON.stringify({ avatar_url: chars[targetCharIdx].avatar }),
+            });
+            if (chatsRes.ok) {
+                const chatsList = await chatsRes.json();
+                if (Array.isArray(chatsList)) {
+                    const found = chatsList.some(item => String(item?.file_name || item || '').trim().replace(/\.jsonl$/i, '') === cleanChatId);
+                    if (!found) {
+                        if (typeof toastr !== 'undefined') toastr.warning(`Chat "${cleanChatId}" is not available for ${chars[targetCharIdx].name}.`);
+                        return false;
+                    }
+                }
+            }
+        } catch { /* fall through and attempt openCharacterChat */ }
+    }
+
+    if (typeof closeModal === 'function') {
+        closeModal();
+    }
+
+    try {
+        const scriptMod = await import('../../../../script.js');
+        if (isGroup) {
+            const groupMod = await import('../../../group-chats.js');
+            if (ctx.groupId !== targetGroup.id && typeof groupMod.openGroupById === 'function') {
+                await groupMod.openGroupById(targetGroup.id);
+            }
+            const afterGroupCtx = SillyTavern.getContext();
+            if (String(afterGroupCtx.chatId || '').replace(/\.jsonl$/i, '') !== cleanChatId && typeof groupMod.openGroupChat === 'function') {
+                await groupMod.openGroupChat(targetGroup.id, cleanChatId);
+            }
+        } else {
+            if ((ctx.groupId || Number(ctx.characterId) !== targetCharIdx) && typeof scriptMod.selectCharacterById === 'function') {
+                await scriptMod.selectCharacterById(targetCharIdx, { switchMenu: false });
+            }
+            const afterCharCtx = SillyTavern.getContext();
+            if (String(afterCharCtx.chatId || '').replace(/\.jsonl$/i, '') !== cleanChatId && typeof scriptMod.openCharacterChat === 'function') {
+                await scriptMod.openCharacterChat(cleanChatId);
+            }
+        }
+
+        if (messageIndex !== null && messageIndex !== undefined && Number.isFinite(Number(messageIndex))) {
+            const targetIdx = Number(messageIndex);
+            let $target = $(`#chat .mes[mesid="${targetIdx}"]`);
+            if ($target.length === 0) {
+                for (let wait = 0; wait < 20; wait++) {
+                    await new Promise(r => setTimeout(r, 100));
+                    $target = $(`#chat .mes[mesid="${targetIdx}"]`);
+                    if ($target.length > 0 || $('#chat .mes').length > 0) break;
+                }
+            }
+            let guard = 0;
+            while ($target.length === 0 && $('#show_more_messages').length > 0 && guard < 60) {
+                guard++;
+                if (typeof scriptMod.showMoreMessages === 'function') {
+                    await scriptMod.showMoreMessages();
+                } else {
+                    $('#show_more_messages').trigger('click');
+                    await new Promise(r => setTimeout(r, 150));
+                }
+                $target = $(`#chat .mes[mesid="${targetIdx}"]`);
+            }
+            if ($target.length > 0) {
+                $target[0].scrollIntoView({ behavior: 'smooth', block: 'center' });
+                $target.addClass('nc-chat-jump-highlight');
+                setTimeout(() => $target.removeClass('nc-chat-jump-highlight'), 2600);
+            } else if (typeof toastr !== 'undefined') {
+                toastr.info(`Opened chat, but message #${targetIdx} is not in the rendered chat.`);
+            }
+        }
+        return true;
+    } catch (err) {
+        console.error('[nexcore] openChatFromLedger error:', err);
+        if (typeof toastr !== 'undefined') toastr.error(`Failed to open chat: ${err.message}`);
+        return false;
+    }
+}
+
 async function openSearchArchiveModal() {
     const context = SillyTavern.getContext();
     const PAGE_SIZE = 25;
@@ -5572,6 +5696,16 @@ async function openSearchArchiveModal() {
     const $ingestBtn = $modal.find('#lodge_lore_arch_ingest');
     const $selectAll = $modal.find('#nc_cl_select_all');
     const $bulkDelBtn = $modal.find('#nc_cl_bulk_delete');
+
+    const closeLedgerModal = () => {
+        const $pop = $modal.closest('.popup, dialog');
+        const $ok = $pop.find('.popup-button-ok, .popup-button-cancel').first();
+        if ($ok.length > 0) {
+            $ok.trigger('click');
+        } else {
+            $('.popup .popup-button-ok').last().trigger('click');
+        }
+    };
 
     const clearLocalDraftForChat = (chatId) => {
         const cleanKeyPart = String(chatId || '').trim().replace(/\.jsonl$/i, '').replace(/[^a-zA-Z0-9._-]/g, '_');
@@ -5694,6 +5828,12 @@ async function openSearchArchiveModal() {
                 const chkAttrs = s.is_remote
                     ? `disabled data-remote="1" title="Owned by remote instance (${escapeHtml(s.remote_instance || s.source_instance || 'other')}) — excluded from bulk purge"`
                     : checked;
+                const openDisabled = Boolean(s.is_remote || s.is_orphaned);
+                const openTitle = s.is_remote
+                    ? `Cannot open: belongs to remote instance (${s.remote_instance})`
+                    : (s.is_orphaned
+                        ? 'Cannot open: chat file is orphaned / not on local disk'
+                        : 'Close Chat Ledger and open this chat in SillyTavern');
                 const $card = $(`
                     <div class="lodge-lore-archive-card" data-chat-id="${escapeHtml(s.chat_id)}">
                         <div class="lodge-lore-archive-header" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
@@ -5705,6 +5845,7 @@ async function openSearchArchiveModal() {
                                 <span style="font-size:11.5px;color:var(--nc-text-muted);">${Number(s.message_count || 0)} msg(s) &bull; ${dateRange}</span>
                             </div>
                             <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+                                <button type="button" class="menu_button nexcore-action-btn nexcore-action-btn--primary nc-cl-open-chat" ${openDisabled ? 'disabled' : ''} title="${escapeHtml(openTitle)}"><i class="fa-solid fa-comments"></i> Open / Continue</button>
                                 <button type="button" class="menu_button nexcore-action-btn nexcore-action-btn--secondary nc-cl-view-msgs" title="View messages for this character/chat">View Messages</button>
                                 <button type="button" class="menu_button nexcore-action-btn nexcore-action-btn--danger nc-cl-scrub-btn" title="Purge chat_sessions, chat_messages, chat_archive, somatic logs, and chat-stamped fragments">Purge / Scrub Chat</button>
                             </div>
@@ -5712,6 +5853,18 @@ async function openSearchArchiveModal() {
                         <div style="font-size:11.5px;color:var(--nc-text-muted);margin-top:4px;word-break:break-all;">Chat ID: <code>${escapeHtml(s.chat_id)}</code></div>
                     </div>
                 `);
+
+                $card.find('.nc-cl-open-chat').on('click', async (e) => {
+                    e.stopPropagation();
+                    const $btn = $(e.currentTarget).prop('disabled', true);
+                    const opened = await openChatFromLedger({
+                        chatId: s.chat_id,
+                        chatType: s.chat_type,
+                        groupOrCharName: s.group_or_char_name,
+                        closeModal: closeLedgerModal,
+                    });
+                    if (!opened) $btn.prop('disabled', openDisabled);
+                });
 
                 $card.find('.nc-cl-sess-chk').on('change', function (e) {
                     e.stopPropagation();
@@ -5836,14 +5989,32 @@ async function openSearchArchiveModal() {
                                 <span>&bull; #${row.message_index}</span>
                                 ${row.send_date ? `<span>&bull; ${escapeHtml(row.send_date)}</span>` : ''}
                             </div>
-                            <button type="button" class="menu_button nexcore-action-btn nexcore-action-btn--danger nc-arch-del-btn" data-id="${row.archive_id}" title="Delete archived message">
-                                <i class="fa-solid fa-trash"></i> Delete
-                            </button>
+                            <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+                                <button type="button" class="menu_button nexcore-action-btn nexcore-action-btn--primary nc-arch-open-msg-btn" title="Open chat and jump to message #${Number(row.message_index)}">
+                                    <i class="fa-solid fa-arrow-up-right-from-square"></i> Open #${Number(row.message_index)}
+                                </button>
+                                <button type="button" class="menu_button nexcore-action-btn nexcore-action-btn--danger nc-arch-del-btn" data-id="${row.archive_id}" title="Delete archived message">
+                                    <i class="fa-solid fa-trash"></i> Delete
+                                </button>
+                            </div>
                         </div>
                         <div class="lodge-lore-archive-snippet">${buildHighlightedSnippet(row.content, qVal)}</div>
                         <div class="lodge-lore-archive-context" style="display:none;"></div>
                     </div>
                 `);
+
+                $card.find('.nc-arch-open-msg-btn').on('click', async (e) => {
+                    e.stopPropagation();
+                    const $btn = $(e.currentTarget).prop('disabled', true);
+                    const opened = await openChatFromLedger({
+                        chatId: row.chat_id,
+                        chatType: row.chat_type,
+                        groupOrCharName: row.group_or_char_name,
+                        messageIndex: row.message_index,
+                        closeModal: closeLedgerModal,
+                    });
+                    if (!opened) $btn.prop('disabled', false);
+                });
 
                 $card.find('.nc-cl-msg-chk').on('click', (e) => e.stopPropagation()).on('change', function () {
                     const aid = Number($(this).data('id'));
@@ -5886,11 +6057,26 @@ async function openSearchArchiveModal() {
                         $ctxBox.empty();
                         for (const m of ctxData.messages || []) {
                             const isTarget = Number(m.message_index) === Number(row.message_index);
-                            $ctxBox.append(`
+                            const $turn = $(`
                                 <div class="lodge-lore-context-msg ${isTarget ? 'lodge-lore-context-target' : ''}">
-                                    <b>${escapeHtml(m.sender_name)}</b> (#${m.message_index}): ${escapeHtml(m.content)}
+                                    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:2px;">
+                                        <span><b>${escapeHtml(m.sender_name)}</b> (#${m.message_index})</span>
+                                        <button type="button" class="menu_button nexcore-action-btn nexcore-action-btn--secondary nc-arch-ctx-jump" style="padding:2px 7px;font-size:11px;" title="Open chat at #${Number(m.message_index)}">Open #${Number(m.message_index)}</button>
+                                    </div>
+                                    <div>${escapeHtml(m.content)}</div>
                                 </div>
                             `);
+                            $turn.find('.nc-arch-ctx-jump').on('click', async (ev) => {
+                                ev.stopPropagation();
+                                await openChatFromLedger({
+                                    chatId: row.chat_id,
+                                    chatType: row.chat_type,
+                                    groupOrCharName: row.group_or_char_name,
+                                    messageIndex: m.message_index,
+                                    closeModal: closeLedgerModal,
+                                });
+                            });
+                            $ctxBox.append($turn);
                         }
 
                         const $promoteBtn = $('<button type="button" class="menu_button nexcore-action-btn nexcore-action-btn--secondary" style="margin-top:6px;"><i class="fa-solid fa-star"></i> Promote to World Ledger</button>');
