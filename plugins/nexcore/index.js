@@ -1101,6 +1101,52 @@ async function ensureLoreSettingsTable(db) {
     try {
         await db.query(`ALTER TABLE chat_archive ADD COLUMN source_instance VARCHAR(64) DEFAULT NULL`);
     } catch { /* ignore if column already exists */ }
+    try {
+        await db.query(`ALTER TABLE chat_archive ADD COLUMN st_user VARCHAR(128) DEFAULT NULL`);
+    } catch { /* ignore if column already exists */ }
+    try {
+        await db.query(`CREATE INDEX IF NOT EXISTS idx_ca_st_user ON chat_archive (st_user, chat_id)`);
+    } catch { /* ignore if unsupported or exists */ }
+    try {
+        const [[nullCheck]] = await db.query(
+            `SELECT COUNT(*) AS cnt FROM chat_archive WHERE st_user IS NULL OR st_user = ''`,
+        );
+        if (Number(nullCheck?.cnt || 0) > 0) {
+            const [sessOwners] = await db.query(
+                `SELECT DISTINCT chat_name, st_user FROM chat_sessions WHERE chat_name IS NOT NULL AND chat_name <> '' AND st_user IS NOT NULL AND st_user <> ''`,
+            );
+            const ownerMap = new Map();
+            for (const row of sessOwners) {
+                const cid = String(row.chat_name || '').trim().replace(/\.jsonl$/i, '');
+                const usr = String(row.st_user || '').trim();
+                if (!cid || !usr) continue;
+                if (!ownerMap.has(cid)) ownerMap.set(cid, new Set());
+                ownerMap.get(cid).add(usr);
+            }
+            for (const [cid, users] of ownerMap.entries()) {
+                if (users.size === 1) {
+                    const [onlyUser] = [...users];
+                    await db.query(
+                        `UPDATE chat_archive SET st_user = ? WHERE (chat_id = ? OR chat_id = ?) AND (st_user IS NULL OR st_user = '')`,
+                        [onlyUser, cid, `${cid}.jsonl`],
+                    );
+                }
+            }
+            const [pathRows] = await db.query(
+                `SELECT DISTINCT source_chat_file FROM chat_archive WHERE (st_user IS NULL OR st_user = '') AND source_chat_file IS NOT NULL AND source_chat_file <> ''`,
+            );
+            for (const pr of pathRows) {
+                const rawPath = String(pr.source_chat_file || '').replace(/\\/g, '/');
+                const m = rawPath.match(/^data\/([^/]+)\//i);
+                if (m && m[1]) {
+                    await db.query(
+                        `UPDATE chat_archive SET st_user = ? WHERE source_chat_file = ? AND (st_user IS NULL OR st_user = '')`,
+                        [m[1].trim().slice(0, 128), pr.source_chat_file],
+                    );
+                }
+            }
+        }
+    } catch { /* non-fatal backfill */ }
     if (db?.driver !== 'sqlite') {
         try {
             await db.query(`ALTER TABLE lore_fragments MODIFY COLUMN visibility ENUM('public','public_lodge','staff_only','participants_only') NOT NULL DEFAULT 'participants_only'`);
@@ -4159,7 +4205,53 @@ export async function init(router) {
         }
     });
 
-    async function inspectChatScopedData(conn, cleanChat, jsonlChat) {
+    function resolveArchiveStUser(req) {
+        return String(req?.user?.profile?.handle || req?.user?.handle || 'default-user').trim() || 'default-user';
+    }
+
+    function isArchiveStAdmin(req) {
+        if (!req?.user?.profile) return true;
+        return Boolean(req.user.profile.admin);
+    }
+
+    function getUserChatsDirs(req) {
+        const dirs = [];
+        if (req?.user?.directories?.chats) dirs.push(req.user.directories.chats);
+        if (req?.user?.directories?.groupChats) dirs.push(req.user.directories.groupChats);
+        if (req?.user?.directories?.root) {
+            dirs.push(path.join(req.user.directories.root, 'chats'));
+            dirs.push(path.join(req.user.directories.root, 'group chats'));
+            dirs.push(path.join(req.user.directories.root, 'group_chats'));
+        }
+        if (dirs.length === 0) {
+            const handle = resolveArchiveStUser(req);
+            const userBase = path.join(process.cwd(), 'data', handle);
+            dirs.push(path.join(userBase, 'chats'));
+            dirs.push(path.join(userBase, 'group chats'));
+            dirs.push(path.join(userBase, 'group_chats'));
+        }
+        return [...new Set(dirs.map(d => path.resolve(d)))].filter(d => fs.existsSync(d));
+    }
+
+    async function isChatOwnedByOtherUser(conn, cleanChat, jsonlChat, currentUser) {
+        try {
+            const [[sRow]] = await conn.query(
+                `SELECT st_user FROM chat_sessions WHERE (chat_name = ? OR chat_name = ?) AND st_user IS NOT NULL AND st_user <> '' AND st_user <> ? LIMIT 1`,
+                [cleanChat, jsonlChat, currentUser],
+            );
+            if (sRow) return true;
+        } catch { /* ignore */ }
+        try {
+            const [[aRow]] = await conn.query(
+                `SELECT st_user FROM chat_archive WHERE (chat_id = ? OR chat_id = ? OR source_chat_file = ? OR source_chat_file = ?) AND st_user IS NOT NULL AND st_user <> '' AND st_user <> ? LIMIT 1`,
+                [cleanChat, jsonlChat, cleanChat, jsonlChat, currentUser],
+            );
+            if (aRow) return true;
+        } catch { /* ignore */ }
+        return false;
+    }
+
+    async function inspectChatScopedData(conn, cleanChat, jsonlChat, currentUser) {
         const counts = {
             chatSessions: 0,
             chatMessages: 0,
@@ -4173,8 +4265,8 @@ export async function init(router) {
 
         try {
             const [sessRows] = await conn.query(
-                `SELECT session_id FROM chat_sessions WHERE chat_name = ? OR chat_name = ?`,
-                [cleanChat, jsonlChat],
+                `SELECT session_id FROM chat_sessions WHERE (chat_name = ? OR chat_name = ?) AND st_user = ?`,
+                [cleanChat, jsonlChat, currentUser],
             );
             sessionIds = [...new Set(sessRows.map(r => String(r.session_id || '').trim()).filter(Boolean))];
             counts.chatSessions = sessionIds.length;
@@ -4190,8 +4282,8 @@ export async function init(router) {
 
         try {
             const [[archCnt]] = await conn.query(
-                `SELECT COUNT(*) AS cnt FROM chat_archive WHERE chat_id = ? OR chat_id = ? OR source_chat_file = ? OR source_chat_file = ?`,
-                [cleanChat, jsonlChat, cleanChat, jsonlChat],
+                `SELECT COUNT(*) AS cnt FROM chat_archive WHERE (chat_id = ? OR chat_id = ? OR source_chat_file = ? OR source_chat_file = ?) AND st_user = ?`,
+                [cleanChat, jsonlChat, cleanChat, jsonlChat, currentUser],
             );
             counts.chatArchive = Number(archCnt?.cnt || 0);
         } catch { /* optional table */ }
@@ -4239,10 +4331,17 @@ export async function init(router) {
         }
         const cleanChat = chatIdRaw.replace(/\.jsonl$/i, '');
         const jsonlChat = `${cleanChat}.jsonl`;
+        const currentUser = resolveArchiveStUser(req);
         const db = getPool();
+        await ensureLoreSettingsTable(db);
         const conn = await db.getConnection();
         try {
-            const info = await inspectChatScopedData(conn, cleanChat, jsonlChat);
+            const info = await inspectChatScopedData(conn, cleanChat, jsonlChat, currentUser);
+            if (info.sessionIds.length === 0 && info.counts.chatArchive === 0) {
+                if (await isChatOwnedByOtherUser(conn, cleanChat, jsonlChat, currentUser)) {
+                    return res.status(403).json({ ok: false, error: 'Forbidden: chat belongs to another user' });
+                }
+            }
             res.json({
                 ok: true,
                 chat_id: cleanChat,
@@ -4264,11 +4363,19 @@ export async function init(router) {
         }
         const cleanChat = chatIdRaw.replace(/\.jsonl$/i, '');
         const jsonlChat = `${cleanChat}.jsonl`;
+        const currentUser = resolveArchiveStUser(req);
         const db = getPool();
+        await ensureLoreSettingsTable(db);
         const conn = await db.getConnection();
         try {
             await conn.beginTransaction();
-            const info = await inspectChatScopedData(conn, cleanChat, jsonlChat);
+            const info = await inspectChatScopedData(conn, cleanChat, jsonlChat, currentUser);
+            if (info.sessionIds.length === 0 && info.counts.chatArchive === 0) {
+                if (await isChatOwnedByOtherUser(conn, cleanChat, jsonlChat, currentUser)) {
+                    await conn.rollback();
+                    return res.status(403).json({ ok: false, error: 'Forbidden: chat belongs to another user' });
+                }
+            }
             const deleted = {
                 chatSessions: 0,
                 chatMessages: 0,
@@ -4285,15 +4392,15 @@ export async function init(router) {
                     deleted.chatMessages = Number(mRes?.affectedRows || 0);
                 } catch { /* ignore */ }
                 try {
-                    const [sRes] = await conn.query(`DELETE FROM chat_sessions WHERE session_id IN (${ph})`, info.sessionIds);
+                    const [sRes] = await conn.query(`DELETE FROM chat_sessions WHERE session_id IN (${ph}) AND st_user = ?`, [...info.sessionIds, currentUser]);
                     deleted.chatSessions = Number(sRes?.affectedRows || 0);
                 } catch { /* ignore */ }
             }
 
             try {
                 const [aRes] = await conn.query(
-                    `DELETE FROM chat_archive WHERE chat_id = ? OR chat_id = ? OR source_chat_file = ? OR source_chat_file = ?`,
-                    [cleanChat, jsonlChat, cleanChat, jsonlChat],
+                    `DELETE FROM chat_archive WHERE (chat_id = ? OR chat_id = ? OR source_chat_file = ? OR source_chat_file = ?) AND st_user = ?`,
+                    [cleanChat, jsonlChat, cleanChat, jsonlChat, currentUser],
                 );
                 deleted.chatArchive = Number(aRes?.affectedRows || 0);
             } catch { /* ignore */ }
@@ -8678,6 +8785,169 @@ Rules:
     });
 
 
+    router.get('/toolkit/export', async (req, res) => {
+        try {
+            const db = getPool();
+            const scope = String(req.query.scope || 'all').trim().toLowerCase();
+            const activeClause = scope === 'active' ? 'AND is_active = 1' : '';
+            const [rows] = await db.query(
+                `SELECT title, content, is_active, is_constant, trigger_keys, realm_id
+                 FROM lore_fragments
+                 WHERE fragment_type = 'toolkit' AND is_archived_arc = 0 ${activeClause}
+                 ORDER BY is_active DESC, priority DESC, fragment_id ASC`,
+            );
+            const directives = rows.map(r => ({
+                title: String(r.title || ''),
+                content: String(r.content || ''),
+                is_active: Boolean(r.is_active),
+                is_constant: Boolean(r.is_constant),
+                trigger_keys: parseJsonArray(r.trigger_keys),
+                realm_id: r.realm_id === null || r.realm_id === undefined ? null : Number(r.realm_id),
+            }));
+            res.json({
+                format: 'nexcore-toolkit',
+                version: 1,
+                exported_at: new Date().toISOString(),
+                directives,
+            });
+        } catch (err) {
+            console.error('[nexcore] GET /toolkit/export error:', err);
+            res.status(500).json({ ok: false, error: err.message });
+        }
+    });
+
+    router.post('/toolkit/import', async (req, res) => {
+        const b = req.body || {};
+        const rawList = Array.isArray(b.directives) ? b.directives : null;
+        if (!rawList || rawList.length === 0) {
+            return res.status(400).json({ ok: false, error: 'directives array is required and must not be empty' });
+        }
+        const mode = ['skip', 'overwrite', 'new'].includes(String(b.mode || 'skip').trim())
+            ? String(b.mode || 'skip').trim()
+            : 'skip';
+        const dryRun = Boolean(b.dryRun);
+
+        const cleaned = [];
+        for (let i = 0; i < rawList.length; i++) {
+            const d = rawList[i];
+            if (!d || typeof d !== 'object') {
+                return res.status(400).json({ ok: false, error: `Invalid directive entry at index ${i}` });
+            }
+            const title = String(d.title || '').trim().slice(0, 255);
+            const content = String(d.content || '').trim();
+            if (!content) {
+                return res.status(400).json({ ok: false, error: `Directive at index ${i} is missing content` });
+            }
+            const triggerKeys = Array.isArray(d.trigger_keys)
+                ? [...new Set(d.trigger_keys.map(k => String(k || '').trim()).filter(Boolean))]
+                : [];
+            const realmId = (d.realm_id !== null && d.realm_id !== undefined && Number.isInteger(Number(d.realm_id)) && Number(d.realm_id) > 0)
+                ? Number(d.realm_id)
+                : null;
+            cleaned.push({
+                title,
+                content,
+                is_active: d.is_active ? 1 : 0,
+                is_constant: d.is_constant !== undefined ? (d.is_constant ? 1 : 0) : 1,
+                trigger_keys: JSON.stringify(triggerKeys),
+                realm_id: realmId,
+            });
+        }
+
+        const db = getPool();
+        const conn = await db.getConnection();
+        try {
+            await conn.beginTransaction();
+            const [existingRows] = await conn.query(
+                `SELECT fragment_id, title, content FROM lore_fragments WHERE fragment_type = 'toolkit' AND is_archived_arc = 0`,
+            );
+            const existingByTitle = new Map();
+            const existingByContent = new Map();
+            for (const r of existingRows) {
+                const key = String(r.title || '').trim().toLowerCase();
+                if (key && !existingByTitle.has(key)) existingByTitle.set(key, Number(r.fragment_id));
+                if (!key) {
+                    const cKey = String(r.content || '').trim();
+                    if (cKey && !existingByContent.has(cKey)) existingByContent.set(cKey, Number(r.fragment_id));
+                }
+            }
+            const [realmRows] = await conn.query(`SELECT realm_id FROM realms`);
+            const validRealms = new Set(realmRows.map(r => Number(r.realm_id)));
+
+            let added = 0;
+            let updated = 0;
+            let skipped = 0;
+
+            for (const item of cleaned) {
+                const normKey = item.title.toLowerCase();
+                const normContent = item.content.trim();
+                const matchId = normKey
+                    ? existingByTitle.get(normKey)
+                    : existingByContent.get(normContent);
+                const safeRealmId = (item.realm_id && validRealms.has(item.realm_id)) ? item.realm_id : null;
+                const contentHash = crypto.createHash('sha256').update(`${safeRealmId ?? ''}::${item.title}::${item.content}`).digest('hex');
+
+                if (mode !== 'new' && matchId) {
+                    if (mode === 'skip') {
+                        skipped++;
+                        continue;
+                    }
+                    if (mode === 'overwrite') {
+                        updated++;
+                        if (!dryRun) {
+                            await conn.query(
+                                `UPDATE lore_fragments
+                                 SET content = ?, content_hash = ?, is_active = ?, is_constant = ?, trigger_keys = ?, realm_id = ?, is_enabled = 1
+                                 WHERE fragment_id = ? AND fragment_type = 'toolkit'`,
+                                [item.content, contentHash, item.is_active, item.is_constant, item.trigger_keys, safeRealmId, matchId],
+                            );
+                        }
+                        continue;
+                    }
+                }
+
+                added++;
+                if (!dryRun) {
+                    const [insRes] = await conn.query(
+                        `INSERT INTO lore_fragments
+                         (realm_id, title, content, content_hash, trigger_keys, priority, is_constant, is_enabled, visibility, fragment_type, is_active, source_chat)
+                         VALUES (?, ?, ?, ?, ?, 100, ?, 1, 'public', 'toolkit', ?, 'directors_toolkit')`,
+                        [safeRealmId, item.title || null, item.content, contentHash, item.trigger_keys, item.is_constant, item.is_active],
+                    );
+                    if (insRes?.insertId) {
+                        if (normKey && !existingByTitle.has(normKey)) {
+                            existingByTitle.set(normKey, Number(insRes.insertId));
+                        } else if (!normKey && normContent && !existingByContent.has(normContent)) {
+                            existingByContent.set(normContent, Number(insRes.insertId));
+                        }
+                    }
+                }
+            }
+
+            if (dryRun) {
+                await conn.rollback();
+            } else {
+                await conn.commit();
+            }
+
+            res.json({
+                ok: true,
+                dryRun,
+                mode,
+                total: cleaned.length,
+                added,
+                updated,
+                skipped,
+            });
+        } catch (err) {
+            try { await conn.rollback(); } catch { /* ignore */ }
+            console.error('[nexcore] POST /toolkit/import error:', err);
+            res.status(500).json({ ok: false, error: err.message });
+        } finally {
+            conn.release();
+        }
+    });
+
     router.get('/archive/search', async (req, res) => {
         try {
             const q = String(req.query.q || '').trim();
@@ -8685,9 +8955,15 @@ Rules:
             const character = String(req.query.character || '').trim();
             const limit = Math.min(200, Math.max(1, Number(req.query.limit) || 50));
             const offset = Math.max(0, Number(req.query.offset) || 0);
+            const currentUser = resolveArchiveStUser(req);
+            const includeRemote = String(req.query.include_remote || '0') === '1' && isArchiveStAdmin(req);
 
-            const conditions = [];
-            const params = [];
+            const conditions = ['st_user = ?'];
+            const params = [currentUser];
+            if (!includeRemote) {
+                conditions.push("(source_instance IS NULL OR source_instance = '' OR source_instance = ?)");
+                params.push(getNexcoreInstanceId());
+            }
 
             if (chatType === 'individual' || chatType === 'group') {
                 conditions.push('chat_type = ?');
@@ -8714,6 +8990,7 @@ Rules:
 
             const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
             const db = getPool();
+            await ensureLoreSettingsTable(db);
 
             const [countRows] = await db.query(
                 `SELECT COUNT(*) AS total FROM chat_archive ${whereClause}`,
@@ -8732,6 +9009,7 @@ Rules:
                     chat_type,
                     chat_id,
                     group_or_char_name,
+                    source_chat_file,
                     message_index,
                     sender_name,
                     is_user,
@@ -8752,7 +9030,16 @@ Rules:
                 count: rows.length,
                 limit,
                 offset,
-                results: rows,
+                results: rows.map(r => ({
+                    ...r,
+                    group_or_char_name: resolveArchiveDisplayName(
+                        r.group_or_char_name,
+                        r.chat_id,
+                        r.chat_type,
+                        r.source_chat_file,
+                        r.is_user ? '' : r.sender_name,
+                    ),
+                })),
             });
         } catch (err) {
             console.error('[nexcore] GET /archive/search error:', err);
@@ -8766,8 +9053,17 @@ Rules:
             return res.status(400).json({ ok: false, error: 'Invalid archive_id' });
         }
         try {
+            const currentUser = resolveArchiveStUser(req);
             const db = getPool();
-            const [delRes] = await db.query('DELETE FROM chat_archive WHERE archive_id = ?', [archiveId]);
+            await ensureLoreSettingsTable(db);
+            const [[existing]] = await db.query('SELECT st_user FROM chat_archive WHERE archive_id = ?', [archiveId]);
+            if (!existing) {
+                return res.status(404).json({ ok: false, error: 'Archived message not found' });
+            }
+            if (String(existing.st_user || '') !== currentUser) {
+                return res.status(403).json({ ok: false, error: 'Forbidden: message belongs to another user' });
+            }
+            const [delRes] = await db.query('DELETE FROM chat_archive WHERE archive_id = ? AND st_user = ?', [archiveId, currentUser]);
             res.json({ ok: true, archive_id: archiveId, deletedCount: Number(delRes.affectedRows || 0) });
         } catch (err) {
             console.error('[nexcore] DELETE /archive/:id error:', err);
@@ -8775,9 +9071,7 @@ Rules:
         }
     });
 
-    function collectDiskChatIds() {
-        const stRoot = process.cwd();
-        const dataDir = path.join(stRoot, 'data');
+    function collectDiskChatIds(req) {
         const found = new Set();
         const walk = (dir) => {
             if (!fs.existsSync(dir)) return;
@@ -8793,15 +9087,8 @@ Rules:
                 }
             }
         };
-        if (fs.existsSync(dataDir)) {
-            let userDirs = [];
-            try { userDirs = fs.readdirSync(dataDir, { withFileTypes: true }); } catch { userDirs = []; }
-            for (const u of userDirs) {
-                if (!u.isDirectory() || u.name.toLowerCase().includes(' - copy')) continue;
-                walk(path.join(dataDir, u.name, 'chats'));
-                walk(path.join(dataDir, u.name, 'group chats'));
-                walk(path.join(dataDir, u.name, 'group_chats'));
-            }
+        for (const d of getUserChatsDirs(req)) {
+            walk(d);
         }
         return found;
     }
@@ -8815,8 +9102,10 @@ Rules:
 
             const db = getPool();
             await ensureLoreSettingsTable(db);
+            const includeRemote = String(req.query.include_remote || '0') === '1' && isArchiveStAdmin(req);
+            const currentUser = resolveArchiveStUser(req);
             const currentInstance = getNexcoreInstanceId();
-            const diskChatIds = collectDiskChatIds();
+            const diskChatIds = collectDiskChatIds(req);
             const dbOnlyChats = String(process.env.LORE_DB_CHATS ?? 'true').toLowerCase() !== 'false';
             const diskScanEmpty = diskChatIds.size === 0;
             const skipDiskOrphanCheck = dbOnlyChats || diskScanEmpty;
@@ -8828,6 +9117,8 @@ Rules:
                         chat_id,
                         MAX(chat_type) AS chat_type,
                         MAX(group_or_char_name) AS group_or_char_name,
+                        MAX(source_chat_file) AS source_chat_file,
+                        MAX(CASE WHEN is_user = 0 AND sender_name IS NOT NULL AND sender_name <> '' AND LOWER(sender_name) NOT IN ('unused','unknown','system') THEN sender_name ELSE NULL END) AS fallback_sender,
                         MAX(source_instance) AS source_instance,
                         COUNT(*) AS message_count,
                         MIN(send_date) AS first_date,
@@ -8835,9 +9126,9 @@ Rules:
                         MIN(created_at) AS first_created,
                         MAX(created_at) AS last_created
                     FROM chat_archive
-                    WHERE chat_id IS NOT NULL AND chat_id <> ''
+                    WHERE chat_id IS NOT NULL AND chat_id <> '' AND st_user = ?
                     GROUP BY chat_id
-                `);
+                `, [currentUser]);
                 for (const r of archRows) {
                     const cid = String(r.chat_id || '').trim().replace(/\.jsonl$/i, '');
                     if (!cid) continue;
@@ -8847,7 +9138,7 @@ Rules:
                     sessionMap.set(cid.toLowerCase(), {
                         chat_id: cid,
                         chat_type: String(r.chat_type || 'individual'),
-                        group_or_char_name: String(r.group_or_char_name || 'Unknown'),
+                        group_or_char_name: resolveArchiveDisplayName(r.group_or_char_name, cid, r.chat_type, r.source_chat_file, r.fallback_sender),
                         archive_count: Number(r.message_count || 0),
                         session_count: 0,
                         message_count: Number(r.message_count || 0),
@@ -8874,8 +9165,8 @@ Rules:
                         created_at,
                         is_deleted
                     FROM chat_sessions
-                    WHERE chat_name IS NOT NULL AND chat_name <> ''
-                `);
+                    WHERE chat_name IS NOT NULL AND chat_name <> '' AND st_user = ?
+                `, [currentUser]);
                 for (const s of sessRows) {
                     const cid = String(s.chat_name || '').trim().replace(/\.jsonl$/i, '');
                     if (!cid) continue;
@@ -8906,7 +9197,7 @@ Rules:
                         sessionMap.set(key, {
                             chat_id: cid,
                             chat_type: s.owner_type === 'group' ? 'group' : 'individual',
-                            group_or_char_name: String(s.owner_key || 'Unknown'),
+                            group_or_char_name: resolveArchiveDisplayName(s.owner_key, cid, s.owner_type === 'group' ? 'group' : 'individual'),
                             archive_count: 0,
                             session_count: sCnt,
                             message_count: sCnt,
@@ -8923,8 +9214,9 @@ Rules:
             } catch { /* optional table */ }
 
             const allSessions = [...sessionMap.values()];
-            const orphanedCount = allSessions.filter(s => s.is_orphaned && !s.is_remote).length;
-            let filtered = allSessions;
+            const visibleSessions = includeRemote ? allSessions : allSessions.filter(s => !s.is_remote);
+            const orphanedCount = visibleSessions.filter(s => s.is_orphaned && !s.is_remote).length;
+            let filtered = visibleSessions;
             if (chatType === 'individual' || chatType === 'group') {
                 filtered = filtered.filter(s => s.chat_type === chatType);
             }
@@ -8941,8 +9233,8 @@ Rules:
                     const archParams = tokens.map(t => `%${t}%`);
                     try {
                         const [mArch] = await db.query(
-                            `SELECT DISTINCT chat_id FROM chat_archive WHERE chat_id IS NOT NULL AND chat_id <> '' AND ${archConds}`,
-                            archParams,
+                            `SELECT DISTINCT chat_id FROM chat_archive WHERE chat_id IS NOT NULL AND chat_id <> '' AND st_user = ? AND ${archConds}`,
+                            [currentUser, ...archParams],
                         );
                         for (const r of mArch) {
                             const cid = String(r.chat_id || '').trim().replace(/\.jsonl$/i, '').toLowerCase();
@@ -8955,8 +9247,8 @@ Rules:
                             `SELECT DISTINCT cs.chat_name
                              FROM chat_messages cm
                              JOIN chat_sessions cs ON cs.session_id = cm.session_id
-                             WHERE cs.chat_name IS NOT NULL AND cs.chat_name <> '' AND ${msgConds}`,
-                            archParams,
+                             WHERE cs.chat_name IS NOT NULL AND cs.chat_name <> '' AND cs.st_user = ? AND ${msgConds}`,
+                            [currentUser, ...archParams],
                         );
                         for (const r of mSess) {
                             const cid = String(r.chat_name || '').trim().replace(/\.jsonl$/i, '').toLowerCase();
@@ -8998,9 +9290,11 @@ Rules:
             return res.status(400).json({ ok: false, error: 'ids array is required' });
         }
         try {
+            const currentUser = resolveArchiveStUser(req);
             const db = getPool();
+            await ensureLoreSettingsTable(db);
             const ph = ids.map(() => '?').join(',');
-            const [delRes] = await db.query(`DELETE FROM chat_archive WHERE archive_id IN (${ph})`, ids);
+            const [delRes] = await db.query(`DELETE FROM chat_archive WHERE archive_id IN (${ph}) AND st_user = ?`, [...ids, currentUser]);
             res.json({ ok: true, deletedCount: Number(delRes?.affectedRows || 0) });
         } catch (err) {
             console.error('[nexcore] POST /archive/bulk-delete error:', err);
@@ -9010,9 +9304,14 @@ Rules:
 
     router.post('/archive/ingest-legacy', async (req, res) => {
         try {
+            const currentUser = resolveArchiveStUser(req);
+            const isAdmin = isArchiveStAdmin(req);
             const db = getPool();
-            const chatsDirs = Array.isArray(req.body?.chatsDirs) ? req.body.chatsDirs : null;
-            const result = await ingestLegacyChats(db, { chatsDirs });
+            await ensureLoreSettingsTable(db);
+            const requestedDirs = (isAdmin && Array.isArray(req.body?.chatsDirs)) ? req.body.chatsDirs : null;
+            const chatsDirs = requestedDirs || getUserChatsDirs(req);
+            const stUserOpt = (isAdmin && req.body?.allUsers === true) ? null : currentUser;
+            const result = await ingestLegacyChats(db, { chatsDirs, stUser: stUserOpt });
             res.json(result);
         } catch (err) {
             console.error('[nexcore] POST /archive/ingest-legacy error:', err);
@@ -9030,10 +9329,12 @@ Rules:
         const minIdx = Math.max(0, targetIndex - 5);
         const maxIdx = targetIndex + 5;
         const chatType = String(req.query.chat_type || '').trim().toLowerCase();
+        const currentUser = resolveArchiveStUser(req);
 
         try {
             const db = getPool();
-            const params = [chatId, minIdx, maxIdx];
+            await ensureLoreSettingsTable(db);
+            const params = [chatId, currentUser, minIdx, maxIdx];
             let typeClause = '';
             if (chatType === 'individual' || chatType === 'group') {
                 typeClause = 'AND chat_type = ?';
@@ -9054,12 +9355,20 @@ Rules:
                     content
                 FROM chat_archive
                 WHERE chat_id = ?
+                  AND st_user = ?
                   AND message_index BETWEEN ? AND ?
                   ${typeClause}
                 ORDER BY message_index ASC
                 `,
                 params,
             );
+
+            if (rows.length === 0) {
+                const cleanChat = chatId.replace(/\.jsonl$/i, '');
+                if (await isChatOwnedByOtherUser(db, cleanChat, `${cleanChat}.jsonl`, currentUser)) {
+                    return res.status(403).json({ ok: false, error: 'Forbidden: chat belongs to another user' });
+                }
+            }
 
             res.json({
                 ok: true,
@@ -9350,13 +9659,14 @@ Rules:
     router.post('/archive/append', async (req, res) => {
         const body = req.body || {};
         const rawMessages = Array.isArray(body.messages) ? body.messages : [body];
+        const currentUser = resolveArchiveStUser(req);
         const valid = [];
 
         for (const m of rawMessages) {
             if (!m || !String(m.content || '').trim()) continue;
             const chatType = m.chat_type === 'group' ? 'group' : 'individual';
             const chatId = String(m.chat_id || '').trim().slice(0, 255);
-            const groupOrChar = String(m.group_or_char_name || chatId || 'Unknown').trim().slice(0, 255);
+            const groupOrChar = resolveArchiveDisplayName(m.group_or_char_name, chatId, chatType).slice(0, 255);
             const messageIndex = Number(m.message_index);
             const senderName = String(m.sender_name || (m.is_user ? 'User' : groupOrChar)).trim().slice(0, 255);
             const isUser = m.is_user ? 1 : 0;
@@ -9366,7 +9676,7 @@ Rules:
             if (!chatId || !Number.isInteger(messageIndex) || messageIndex < 0) continue;
 
             const messageHash = computeArchiveMessageHash(chatType, chatId, messageIndex, senderName, content);
-            valid.push([chatType, chatId, groupOrChar, messageIndex, senderName, isUser, sendDate, content, messageHash, getNexcoreInstanceId()]);
+            valid.push([chatType, chatId, groupOrChar, messageIndex, senderName, isUser, sendDate, content, messageHash, getNexcoreInstanceId(), currentUser]);
         }
 
         if (valid.length === 0) {
@@ -9380,13 +9690,14 @@ Rules:
                 `
                 INSERT INTO chat_archive (
                     chat_type, chat_id, group_or_char_name, message_index,
-                    sender_name, is_user, send_date, content, message_hash, source_instance
+                    sender_name, is_user, send_date, content, message_hash, source_instance, st_user
                 )
                 VALUES ?
                 ON DUPLICATE KEY UPDATE
                     group_or_char_name = VALUES(group_or_char_name),
                     send_date = COALESCE(VALUES(send_date), send_date),
-                    source_instance = COALESCE(VALUES(source_instance), source_instance)
+                    source_instance = COALESCE(VALUES(source_instance), source_instance),
+                    st_user = COALESCE(st_user, VALUES(st_user))
                 `,
                 [valid],
             );

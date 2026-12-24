@@ -3535,6 +3535,34 @@ async function openDirectorsToolkitModal() {
                 <button id="lodge_lore_tk_copy_active" class="menu_button" type="button" title="Copy all active directives">
                     📋 Copy Active (<span id="lodge_lore_tk_copy_count">0</span>)
                 </button>
+                <div style="display:inline-flex;align-items:center;gap:4px;">
+                    <select id="lodge_lore_tk_export_scope" class="text_pole" style="width:auto;padding:4px 8px;font-size:11.5px;" title="Choose which directives to export">
+                        <option value="all">All (0)</option>
+                        <option value="active">Active Only (0)</option>
+                    </select>
+                    <button id="lodge_lore_tk_export_btn" class="menu_button nexcore-action-btn nexcore-action-btn--secondary" type="button" title="Export toolkit directives as JSON">
+                        <i class="fa-solid fa-file-export"></i> Export JSON
+                    </button>
+                </div>
+                <button id="lodge_lore_tk_import_btn" class="menu_button nexcore-action-btn nexcore-action-btn--secondary" type="button" title="Import toolkit directives from JSON">
+                    <i class="fa-solid fa-file-import"></i> Import JSON
+                </button>
+                <input id="lodge_lore_tk_import_file" type="file" accept=".json,application/json" style="display:none;" />
+            </div>
+            <div id="lodge_lore_tk_import_box" class="lodge-lore-wardrobe-card" style="display:none;">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                    <b id="lodge_lore_tk_import_title">Import Toolkit JSON</b>
+                    <select id="lodge_lore_tk_import_mode" class="text_pole" style="width:auto;">
+                        <option value="skip">Skip duplicates (safe)</option>
+                        <option value="overwrite">Overwrite matching titles</option>
+                        <option value="new">Import as new</option>
+                    </select>
+                </div>
+                <div id="lodge_lore_tk_import_preview" style="font-size:12px;color:var(--nc-text-muted);margin:6px 0;">Select a valid nexcore-toolkit JSON file to preview changes.</div>
+                <div class="lodge-lore-builder-actions" style="justify-content:flex-start;margin-top:0;gap:8px;">
+                    <button id="lodge_lore_tk_import_confirm" class="menu_button nexcore-action-btn nexcore-action-btn--primary" type="button" disabled>Confirm Import</button>
+                    <button id="lodge_lore_tk_import_cancel" class="menu_button nexcore-action-btn nexcore-action-btn--secondary" type="button">Cancel</button>
+                </div>
             </div>
             <div id="lodge_lore_tk_new_box" class="lodge-lore-wardrobe-card" style="display:none;">
                 <div class="lodge-lore-wardrobe-row">
@@ -3617,6 +3645,8 @@ async function openDirectorsToolkitModal() {
         const activeTotal = allToolkits.filter(f => f.is_active).length;
         $('#lodge_lore_toolkit_count').text(String(activeTotal));
         $modal.find('#lodge_lore_tk_copy_count').text(String(activeTotal));
+        $modal.find('#lodge_lore_tk_export_scope option[value="all"]').text(`All Directives (${allToolkits.length})`);
+        $modal.find('#lodge_lore_tk_export_scope option[value="active"]').text(`Active Only (${activeTotal})`);
         $status.text(`Showing ${filtered.length} of ${allToolkits.length} toolkit directives (${activeTotal} active in <nexcore>).`);
 
         if (filtered.length === 0) {
@@ -3638,6 +3668,9 @@ async function openDirectorsToolkitModal() {
                             <button type="button" class="menu_button lodge-lore-tk-edit" title="Edit directive">
                                 <i class="fa-solid fa-pen"></i>
                             </button>
+                            <button type="button" class="menu_button lodge-lore-tk-del" title="Delete directive">
+                                <i class="fa-solid fa-trash"></i>
+                            </button>
                             <label class="lodge-lore-tk-switch" title="Toggle directive ON/OFF">
                                 <input type="checkbox" class="lodge-lore-tk-chk" ${frag.is_active ? 'checked' : ''} />
                                 <span class="lodge-lore-tk-slider"></span>
@@ -3653,7 +3686,9 @@ async function openDirectorsToolkitModal() {
                         </div>
                     </details>
                     <div class="lodge-lore-tk-edit-box" style="display:none;">
-                        <input type="text" class="text_pole lodge-lore-tk-edit-title" value="${escapeHtml(title)}" style="margin-bottom:6px;width:100%;" />
+                        <label style="display:block;font-size:0.75em;opacity:0.75;margin-bottom:2px;">Title</label>
+                        <input type="text" class="text_pole lodge-lore-tk-edit-title" value="${escapeHtml(frag.title || '')}" placeholder="Directive title (optional)..." style="margin-bottom:6px;width:100%;" />
+                        <label style="display:block;font-size:0.75em;opacity:0.75;margin-bottom:2px;">Directive Content</label>
                         <textarea class="text_pole lodge-lore-tk-edit-content" rows="4" style="width:100%;margin-bottom:6px;">${escapeHtml(frag.content || '')}</textarea>
                         <button type="button" class="menu_button nexcore-action-btn nexcore-action-btn--primary lodge-lore-tk-edit-save"><i class="fa-solid fa-floppy-disk"></i> Save Changes</button>
                     </div>
@@ -3691,6 +3726,27 @@ async function openDirectorsToolkitModal() {
                 $card.find('.lodge-lore-tk-edit-box').slideToggle(120);
             });
 
+            $card.find('.lodge-lore-tk-del').on('click', async function () {
+                if (!confirm(`Delete directive "${title}"? This cannot be undone.`)) return;
+                $(this).prop('disabled', true);
+                try {
+                    const res = await fetch(`${API_BASE}/fragments/${frag.fragment_id}`, {
+                        method: 'DELETE',
+                        headers: context.getRequestHeaders(),
+                    });
+                    if (!res.ok) throw new Error(`HTTP ${res.status}: ${(await res.text()).slice(0, 200)}`);
+                    allToolkits = allToolkits.filter(f => f.fragment_id !== frag.fragment_id);
+                    const cnt = allToolkits.filter(f => f.is_active).length;
+                    $('#lodge_lore_toolkit_count').text(String(cnt));
+                    $modal.find('#lodge_lore_tk_copy_count').text(String(cnt));
+                    renderList();
+                    $status.text(`Deleted "${title}".`);
+                } catch (err) {
+                    $status.text(`Delete failed: ${err.message}`);
+                    $(this).prop('disabled', false);
+                }
+            });
+
             $card.find('.lodge-lore-tk-edit-save').on('click', async function () {
                 const newTitle = $card.find('.lodge-lore-tk-edit-title').val().trim();
                 const newContent = $card.find('.lodge-lore-tk-edit-content').val().trim();
@@ -3698,9 +3754,10 @@ async function openDirectorsToolkitModal() {
                 $(this).prop('disabled', true);
                 try {
                     await patchFragment(frag.fragment_id, { title: newTitle, content: newContent });
-                    frag.title = newTitle;
+                    frag.title = newTitle || null;
                     frag.content = newContent;
                     renderList();
+                    $status.text(`Saved "${newTitle || '(untitled directive)'}".`);
                 } catch (err) {
                     $status.text(`Edit failed: ${err.message}`);
                     $(this).prop('disabled', false);
@@ -3810,6 +3867,126 @@ async function openDirectorsToolkitModal() {
             $status.text(`Disable all failed: ${err.message}`);
         } finally {
             $(this).prop('disabled', false);
+        }
+    });
+
+    $modal.find('#lodge_lore_tk_export_btn').on('click', async function () {
+        const $btn = $(this).prop('disabled', true);
+        const scope = String($modal.find('#lodge_lore_tk_export_scope').val() || 'all');
+        try {
+            const res = await fetch(`${API_BASE}/toolkit/export?scope=${encodeURIComponent(scope)}`, {
+                headers: context.getRequestHeaders(),
+            });
+            const data = await res.json();
+            if (!res.ok || data.format !== 'nexcore-toolkit') {
+                throw new Error(data.error || `HTTP ${res.status}`);
+            }
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'nexcore-toolkit-export.json';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+            $status.text(`Exported ${data.directives.length} toolkit directive(s) (${scope === 'active' ? 'Active Only' : 'All'}).`);
+        } catch (err) {
+            $status.text(`Export failed: ${err.message}`);
+            if (typeof toastr !== 'undefined') toastr.error(`Export failed: ${err.message}`);
+        } finally {
+            $btn.prop('disabled', false);
+        }
+    });
+
+    let pendingToolkitImport = null;
+    const $importBox = $modal.find('#lodge_lore_tk_import_box');
+    const $importFile = $modal.find('#lodge_lore_tk_import_file');
+    const $importMode = $modal.find('#lodge_lore_tk_import_mode');
+    const $importPrev = $modal.find('#lodge_lore_tk_import_preview');
+    const $importConfirm = $modal.find('#lodge_lore_tk_import_confirm');
+
+    const runImportPreview = async () => {
+        if (!pendingToolkitImport) return;
+        $importConfirm.prop('disabled', true);
+        $importPrev.text('Checking duplicates against database...');
+        try {
+            const res = await fetch(`${API_BASE}/toolkit/import`, {
+                method: 'POST',
+                headers: { ...context.getRequestHeaders(), 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    directives: pendingToolkitImport.directives,
+                    mode: $importMode.val(),
+                    dryRun: true,
+                }),
+            });
+            const d = await res.json();
+            if (!res.ok || !d.ok) throw new Error(d.error || `HTTP ${res.status}`);
+            $importPrev.html(
+                `Ready to import <b>${d.total}</b> directive(s): <span style="color:var(--nc-success,#4ade80);"><b>${d.added}</b> added</span> &bull; <span style="color:#fbbf24;"><b>${d.updated}</b> updated</span> &bull; <span><b>${d.skipped}</b> skipped</span>.`
+            );
+            $importConfirm.prop('disabled', (d.added + d.updated) === 0);
+        } catch (err) {
+            $importPrev.css('color', 'var(--nc-danger,#f87171)').text(`Preview error: ${err.message}`);
+        }
+    };
+
+    $modal.find('#lodge_lore_tk_import_btn').on('click', () => {
+        $importFile.val('').trigger('click');
+    });
+
+    $importFile.on('change', async function () {
+        const file = this.files?.[0];
+        if (!file) return;
+        try {
+            const raw = await file.text();
+            const parsed = JSON.parse(raw);
+            if (!parsed || parsed.format !== 'nexcore-toolkit' || !Array.isArray(parsed.directives) || parsed.directives.length === 0) {
+                throw new Error('Invalid file: expected format "nexcore-toolkit" with a non-empty directives array.');
+            }
+            pendingToolkitImport = parsed;
+            $modal.find('#lodge_lore_tk_import_title').text(`Import "${file.name}" (${parsed.directives.length} directives)`);
+            $importPrev.css('color', 'var(--nc-text-muted)');
+            $importBox.slideDown(120);
+            await runImportPreview();
+        } catch (err) {
+            pendingToolkitImport = null;
+            $importBox.slideUp(100);
+            $status.text(`Import error: ${err.message}`);
+            if (typeof toastr !== 'undefined') toastr.error(`Import error: ${err.message}`);
+        }
+    });
+
+    $importMode.on('change', runImportPreview);
+    $modal.find('#lodge_lore_tk_import_cancel').on('click', () => {
+        pendingToolkitImport = null;
+        $importBox.slideUp(120);
+    });
+
+    $importConfirm.on('click', async function () {
+        if (!pendingToolkitImport) return;
+        const $btn = $(this).prop('disabled', true);
+        try {
+            const res = await fetch(`${API_BASE}/toolkit/import`, {
+                method: 'POST',
+                headers: { ...context.getRequestHeaders(), 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    directives: pendingToolkitImport.directives,
+                    mode: $importMode.val(),
+                    dryRun: false,
+                }),
+            });
+            const d = await res.json();
+            if (!res.ok || !d.ok) throw new Error(d.error || `HTTP ${res.status}`);
+            pendingToolkitImport = null;
+            $importBox.slideUp(120);
+            await reloadToolkits();
+            const msg = `Imported toolkit JSON: ${d.added} added, ${d.updated} updated, ${d.skipped} skipped.`;
+            $status.text(msg);
+            if (typeof toastr !== 'undefined') toastr.success(msg);
+        } catch (err) {
+            $importPrev.css('color', 'var(--nc-danger,#f87171)').text(`Import failed: ${err.message}`);
+            $btn.prop('disabled', false);
         }
     });
 
@@ -5506,6 +5683,47 @@ function buildHighlightedSnippet(content, query) {
     return html;
 }
 
+function resolveLedgerStTarget({ ctx, chatId, chatType, groupOrCharName }) {
+    const cleanChatId = String(chatId || '').trim().replace(/\.jsonl$/i, '');
+    const isGroup = String(chatType || '').toLowerCase() === 'group';
+    let targetName = String(groupOrCharName || '').trim();
+    const targetLower = targetName.toLowerCase();
+    if (!isGroup && (!targetName || targetLower === 'unused' || targetLower === 'unknown' || targetLower === 'unknown character')) {
+        const m = cleanChatId.match(/^(.+?)\s+-\s+\d{4}-\d{2}-\d{2}@/);
+        if (m && m[1] && m[1].trim()) targetName = m[1].trim();
+    }
+
+    if (isGroup) {
+        const groupsList = Array.isArray(ctx?.groups) ? ctx.groups : [];
+        const targetGroup = groupsList.find(g => Array.isArray(g?.chats) && g.chats.includes(cleanChatId))
+            || groupsList.find(g => g?.id === targetName || g?.name === targetName)
+            || groupsList.find(g => String(g?.name || '').toLowerCase() === targetName.toLowerCase());
+        if (!targetGroup) {
+            return { found: false, isGroup: true, cleanChatId, targetName, reason: `Group "${targetName || cleanChatId}" is not present in this SillyTavern account.` };
+        }
+        if (Array.isArray(targetGroup.chats) && !targetGroup.chats.includes(cleanChatId)) {
+            return { found: false, isGroup: true, cleanChatId, targetName, targetGroup, reason: `Chat "${cleanChatId}" was not found in group "${targetGroup.name || targetGroup.id}".` };
+        }
+        return { found: true, isGroup: true, cleanChatId, targetName, targetGroup };
+    }
+
+    const chars = Array.isArray(ctx?.characters) ? ctx.characters : [];
+    const normName = targetName.toLowerCase();
+    let targetCharIdx = chars.findIndex(c =>
+        c?.name === targetName
+        || c?.avatar === targetName
+        || String(c?.avatar || '').replace(/\.png$/i, '') === targetName);
+    if (targetCharIdx < 0 && normName) {
+        targetCharIdx = chars.findIndex(c =>
+            String(c?.name || '').toLowerCase() === normName
+            || String(c?.avatar || '').replace(/\.png$/i, '').toLowerCase() === normName);
+    }
+    if (targetCharIdx < 0) {
+        return { found: false, isGroup: false, cleanChatId, targetName, reason: `Character "${targetName || cleanChatId}" is not present in this SillyTavern account.` };
+    }
+    return { found: true, isGroup: false, cleanChatId, targetName, targetCharIdx, charObj: chars[targetCharIdx] };
+}
+
 async function openChatFromLedger({ chatId, chatType, groupOrCharName, messageIndex = null, closeModal = null }) {
     const cleanChatId = String(chatId || '').trim().replace(/\.jsonl$/i, '');
     if (!cleanChatId) {
@@ -5514,53 +5732,26 @@ async function openChatFromLedger({ chatId, chatType, groupOrCharName, messageIn
     }
 
     const ctx = SillyTavern.getContext();
-    const isGroup = String(chatType || '').toLowerCase() === 'group';
-    const targetName = String(groupOrCharName || '').trim();
+    const resolved = resolveLedgerStTarget({ ctx, chatId: cleanChatId, chatType, groupOrCharName });
+    if (!resolved.found) {
+        if (typeof toastr !== 'undefined') toastr.warning(resolved.reason);
+        return false;
+    }
+    const { isGroup, targetGroup, targetCharIdx, charObj } = resolved;
 
-    let targetGroup = null;
-    let targetCharIdx = -1;
-
-    if (isGroup) {
-        const groupsList = Array.isArray(ctx.groups) ? ctx.groups : [];
-        targetGroup = groupsList.find(g => Array.isArray(g?.chats) && g.chats.includes(cleanChatId))
-            || groupsList.find(g => g?.id === targetName || g?.name === targetName)
-            || groupsList.find(g => String(g?.name || '').toLowerCase() === targetName.toLowerCase());
-        if (!targetGroup) {
-            if (typeof toastr !== 'undefined') toastr.warning(`Group "${targetName || cleanChatId}" not found in SillyTavern.`);
-            return false;
-        }
-        if (Array.isArray(targetGroup.chats) && !targetGroup.chats.includes(cleanChatId)) {
-            if (typeof toastr !== 'undefined') toastr.warning(`Chat "${cleanChatId}" was not found in group "${targetGroup.name || targetGroup.id}".`);
-            return false;
-        }
-    } else {
-        const chars = Array.isArray(ctx.characters) ? ctx.characters : [];
-        const normName = targetName.toLowerCase();
-        targetCharIdx = chars.findIndex(c =>
-            c?.name === targetName
-            || c?.avatar === targetName
-            || String(c?.avatar || '').replace(/\.png$/i, '') === targetName);
-        if (targetCharIdx < 0 && normName) {
-            targetCharIdx = chars.findIndex(c =>
-                String(c?.name || '').toLowerCase() === normName
-                || String(c?.avatar || '').replace(/\.png$/i, '').toLowerCase() === normName);
-        }
-        if (targetCharIdx < 0) {
-            if (typeof toastr !== 'undefined') toastr.warning(`Character "${targetName || cleanChatId}" not found in SillyTavern.`);
-            return false;
-        }
+    if (!isGroup && charObj) {
         try {
             const chatsRes = await fetch('/api/characters/chats', {
                 method: 'POST',
                 headers: { ...ctx.getRequestHeaders(), 'Content-Type': 'application/json' },
-                body: JSON.stringify({ avatar_url: chars[targetCharIdx].avatar }),
+                body: JSON.stringify({ avatar_url: charObj.avatar }),
             });
             if (chatsRes.ok) {
                 const chatsList = await chatsRes.json();
                 if (Array.isArray(chatsList)) {
                     const found = chatsList.some(item => String(item?.file_name || item || '').trim().replace(/\.jsonl$/i, '') === cleanChatId);
                     if (!found) {
-                        if (typeof toastr !== 'undefined') toastr.warning(`Chat "${cleanChatId}" is not available for ${chars[targetCharIdx].name}.`);
+                        if (typeof toastr !== 'undefined') toastr.warning(`Chat "${cleanChatId}" is not available for ${charObj.name}.`);
                         return false;
                     }
                 }
@@ -5637,6 +5828,7 @@ async function openSearchArchiveModal() {
     let lastTotal = 0;
     let viewMode = 'sessions'; // 'sessions' | 'messages'
     let onlyOrphaned = false;
+    let savedSessionCharFilter = null;
     const selectedSessions = new Set();
     const selectedMessageIds = new Set();
 
@@ -5802,14 +5994,10 @@ async function openSearchArchiveModal() {
             if (!res.ok || !data?.ok) throw new Error(data?.error || `HTTP ${res.status}`);
             const sessions = Array.isArray(data.sessions) ? data.sessions : [];
             const orphCnt = Number(data.orphanedCount || 0);
-            const skippedDiskOrphan = Boolean(data.dbOnlyChats || data.diskScanEmpty || data.skipDiskOrphanCheck);
             $modal.find('#nc_cl_orphaned_pill').text(orphCnt > 0 ? `Orphaned (${orphCnt})` : 'Orphaned');
-            $status.text(`Showing ${sessions.length} chat session(s) (${orphCnt} orphaned, ${Number(data.diskFilesCount || 0)} .jsonl files on disk)${skippedDiskOrphan ? ' — disk-based orphan detection skipped' : ''}.`);
+            $status.text(`Showing ${sessions.length} chat session(s) (${orphCnt} orphaned, ${Number(data.diskFilesCount || 0)} .jsonl files on disk).`);
 
             $list.empty();
-            if (skippedDiskOrphan) {
-                $list.append(`<div class="lodge-lore-modal-status" style="padding:6px 10px;border:1px solid rgba(251,191,36,0.45);background:rgba(251,191,36,0.1);color:#fde68a;border-radius:6px;margin-bottom:4px;">DB-only chat mode or 0 .jsonl files found on disk — disk-based orphan detection skipped.</div>`);
-            }
             if (sessions.length === 0) {
                 $list.append(`<div class="lodge-lore-modal-status">${onlyOrphaned ? 'No orphaned chat sessions found.' : 'No chat sessions found in database.'}</div>`);
                 updateBulkBar();
@@ -5828,12 +6016,22 @@ async function openSearchArchiveModal() {
                 const chkAttrs = s.is_remote
                     ? `disabled data-remote="1" title="Owned by remote instance (${escapeHtml(s.remote_instance || s.source_instance || 'other')}) — excluded from bulk purge"`
                     : checked;
-                const openDisabled = Boolean(s.is_remote || s.is_orphaned);
+                const stTarget = resolveLedgerStTarget({
+                    ctx: context,
+                    chatId: s.chat_id,
+                    chatType: s.chat_type,
+                    groupOrCharName: s.group_or_char_name,
+                });
+                const missingInSt = !stTarget.found;
+                const missingBadge = missingInSt
+                    ? `<span style="font-size:10.5px;padding:1px 6px;border-radius:999px;background:rgba(245,158,11,0.14);color:#fbbf24;border:1px solid rgba(245,158,11,0.35);" title="${escapeHtml(stTarget.reason)}">Missing in ST</span>`
+                    : '';
+                const openDisabled = Boolean(s.is_remote || s.is_orphaned || missingInSt);
                 const openTitle = s.is_remote
                     ? `Cannot open: belongs to remote instance (${s.remote_instance})`
                     : (s.is_orphaned
                         ? 'Cannot open: chat file is orphaned / not on local disk'
-                        : 'Close Chat Ledger and open this chat in SillyTavern');
+                        : (missingInSt ? stTarget.reason : 'Close Chat Ledger and open this chat in SillyTavern'));
                 const $card = $(`
                     <div class="lodge-lore-archive-card" data-chat-id="${escapeHtml(s.chat_id)}">
                         <div class="lodge-lore-archive-header" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
@@ -5841,6 +6039,7 @@ async function openSearchArchiveModal() {
                                 <input type="checkbox" class="nc-cl-sess-chk" data-chat-id="${escapeHtml(s.chat_id)}" ${chkAttrs} />
                                 <span class="lodge-lore-archive-badge">[${badge}]</span>
                                 <b>${escapeHtml(s.group_or_char_name)}</b>
+                                ${missingBadge}
                                 ${orphanBadge}
                                 <span style="font-size:11.5px;color:var(--nc-text-muted);">${Number(s.message_count || 0)} msg(s) &bull; ${dateRange}</span>
                             </div>
@@ -5875,6 +6074,9 @@ async function openSearchArchiveModal() {
 
                 $card.find('.nc-cl-view-msgs').on('click', (e) => {
                     e.stopPropagation();
+                    if (savedSessionCharFilter === null) {
+                        savedSessionCharFilter = String($char.val() || '');
+                    }
                     viewMode = 'messages';
                     onlyOrphaned = false;
                     $char.val(s.group_or_char_name);
@@ -5978,6 +6180,19 @@ async function openSearchArchiveModal() {
             for (const row of data.results) {
                 const badge = row.chat_type === 'group' ? 'Group' : 'Individual';
                 const checked = selectedMessageIds.has(Number(row.archive_id)) ? 'checked' : '';
+                const stTarget = resolveLedgerStTarget({
+                    ctx: context,
+                    chatId: row.chat_id,
+                    chatType: row.chat_type,
+                    groupOrCharName: row.group_or_char_name,
+                });
+                const missingInSt = !stTarget.found;
+                const missingBadge = missingInSt
+                    ? `<span style="font-size:10.5px;padding:1px 6px;border-radius:999px;background:rgba(245,158,11,0.14);color:#fbbf24;border:1px solid rgba(245,158,11,0.35);" title="${escapeHtml(stTarget.reason)}">Missing in ST</span>`
+                    : '';
+                const openMsgTitle = missingInSt
+                    ? stTarget.reason
+                    : `Open chat and jump to message #${Number(row.message_index)}`;
                 const $card = $(`
                     <div class="lodge-lore-archive-card">
                         <div class="lodge-lore-archive-header" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
@@ -5985,12 +6200,13 @@ async function openSearchArchiveModal() {
                                 <input type="checkbox" class="nc-cl-msg-chk" data-id="${row.archive_id}" ${checked} />
                                 <span class="lodge-lore-archive-badge">[${badge}]</span>
                                 <b>${escapeHtml(row.group_or_char_name)}</b>
+                                ${missingBadge}
                                 <span>&bull; Speaker: <b>${escapeHtml(row.sender_name)}</b></span>
                                 <span>&bull; #${row.message_index}</span>
                                 ${row.send_date ? `<span>&bull; ${escapeHtml(row.send_date)}</span>` : ''}
                             </div>
                             <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
-                                <button type="button" class="menu_button nexcore-action-btn nexcore-action-btn--primary nc-arch-open-msg-btn" title="Open chat and jump to message #${Number(row.message_index)}">
+                                <button type="button" class="menu_button nexcore-action-btn nexcore-action-btn--primary nc-arch-open-msg-btn" ${missingInSt ? 'disabled' : ''} title="${escapeHtml(openMsgTitle)}">
                                     <i class="fa-solid fa-arrow-up-right-from-square"></i> Open #${Number(row.message_index)}
                                 </button>
                                 <button type="button" class="menu_button nexcore-action-btn nexcore-action-btn--danger nc-arch-del-btn" data-id="${row.archive_id}" title="Delete archived message">
@@ -6135,6 +6351,10 @@ async function openSearchArchiveModal() {
         $(this).toggleClass('is-active', nextOpen);
     });
     $modal.find('#nc_cl_mode_sessions').on('click', () => {
+        if (savedSessionCharFilter !== null) {
+            $char.val(savedSessionCharFilter);
+            savedSessionCharFilter = null;
+        }
         viewMode = 'sessions';
         syncHeaderPills();
         runSearch(0);
@@ -6146,9 +6366,6 @@ async function openSearchArchiveModal() {
     });
     $modal.find('#nc_cl_orphaned_pill').on('click', () => {
         onlyOrphaned = !onlyOrphaned;
-        selectedSessions.clear();
-        $selectAll.prop('checked', false);
-        updateBulkBar();
         syncHeaderPills();
         runSearch(0);
     });
@@ -6173,36 +6390,13 @@ async function openSearchArchiveModal() {
         updateBulkBar();
     });
 
-    $bulkDelBtn.on('click', async () => {
+    $bulkDelBtn.on('click', () => {
         if (viewMode === 'sessions') {
             const cids = [...selectedSessions];
             if (cids.length === 0) return;
-            $bulkDelBtn.prop('disabled', true);
-            const totals = { chatSessions: 0, chatMessages: 0, chatArchive: 0, somaticHistory: 0, turnSnapshots: 0, loreFragments: 0 };
-            try {
-                const previews = await Promise.all(cids.map(async (cid) => {
-                    const pRes = await fetch(`${API_BASE}/chat/scrub-preview`, {
-                        method: 'POST',
-                        headers: { ...context.getRequestHeaders(), 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ chat_id: cid }),
-                    });
-                    return pRes.ok ? await pRes.json().catch(() => null) : null;
-                }));
-                for (const p of previews) {
-                    const c = p?.counts || {};
-                    totals.chatSessions += Number(c.chatSessions || 0);
-                    totals.chatMessages += Number(c.chatMessages || 0);
-                    totals.chatArchive += Number(c.chatArchive || 0);
-                    totals.somaticHistory += Number(c.somaticHistory || 0);
-                    totals.turnSnapshots += Number(c.turnSnapshots || 0);
-                    totals.loreFragments += Number(c.loreFragments || 0);
-                }
-            } catch { /* fallback to zeroed preview */ }
-            $bulkDelBtn.prop('disabled', false);
-            const previewSummary = `Dry-run preview: <strong>${totals.chatSessions}</strong> session(s), <strong>${totals.chatMessages}</strong> chat message(s), <strong>${totals.chatArchive}</strong> archive row(s), <strong>${totals.loreFragments}</strong> chat-stamped fragment(s), <strong>${totals.somaticHistory}</strong> somatic log(s), <strong>${totals.turnSnapshots}</strong> snapshot(s).`;
             openConfirmModal({
                 title: `Scrub ${cids.length} Chat Session(s)`,
-                bodyHtml: `Purge all NexCore DB data for <strong>${cids.length}</strong> selected chat session(s)?<br><br><div style="font-size:0.9em;padding:8px 10px;border-radius:6px;background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.35);">${previewSummary}</div>`,
+                bodyHtml: `Purge all NexCore DB data (<code>chat_sessions</code>, <code>chat_messages</code>, <code>chat_archive</code>, somatic logs, turn snapshots, and chat-stamped fragments) for <strong>${cids.length}</strong> selected chat session(s)?`,
                 confirmLabel: `Scrub ${cids.length} Session(s)`,
                 onConfirm: async () => {
                     let total = 0;
@@ -6237,17 +6431,9 @@ async function openSearchArchiveModal() {
         }
     });
 
-    const resetSessionSelectionAndSearch = () => {
-        if (viewMode === 'sessions') {
-            selectedSessions.clear();
-            $selectAll.prop('checked', false);
-            updateBulkBar();
-        }
-        runSearch(0);
-    };
-    $modal.find('#lodge_lore_arch_go').on('click', resetSessionSelectionAndSearch);
-    $q.on('keydown', (e) => { if (e.key === 'Enter') resetSessionSelectionAndSearch(); });
-    $type.on('change', resetSessionSelectionAndSearch);
+    $modal.find('#lodge_lore_arch_go').on('click', () => runSearch(0));
+    $q.on('keydown', (e) => { if (e.key === 'Enter') runSearch(0); });
+    $type.on('change', () => runSearch(0));
     $prev.on('click', () => runSearch(currentOffset - PAGE_SIZE));
     $next.on('click', () => runSearch(currentOffset + PAGE_SIZE));
 

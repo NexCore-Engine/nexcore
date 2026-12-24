@@ -170,6 +170,76 @@ async function createSqlitePool(sqlitePath) {
         }
         return str;
     });
+    const resolveJsonPath = (root, pathExpr) => {
+        const p = String(pathExpr || '').trim();
+        if (!p.startsWith('$')) return undefined;
+        if (p === '$') return root;
+        let cur = root;
+        let i = 1;
+        while (i < p.length) {
+            if (cur === null || cur === undefined || typeof cur !== 'object') return undefined;
+            if (p[i] === '.') {
+                i++;
+                const start = i;
+                while (i < p.length && p[i] !== '.' && p[i] !== '[') i++;
+                const key = p.slice(start, i);
+                if (!key || Array.isArray(cur) || !Object.prototype.hasOwnProperty.call(cur, key)) return undefined;
+                cur = cur[key];
+            } else if (p[i] === '[') {
+                const close = p.indexOf(']', i + 1);
+                if (close === -1) return undefined;
+                const rawIdx = p.slice(i + 1, close).trim();
+                i = close + 1;
+                if ((rawIdx.startsWith('"') && rawIdx.endsWith('"')) || (rawIdx.startsWith("'") && rawIdx.endsWith("'"))) {
+                    const key = rawIdx.slice(1, -1);
+                    if (Array.isArray(cur) || !Object.prototype.hasOwnProperty.call(cur, key)) return undefined;
+                    cur = cur[key];
+                } else {
+                    const idx = Number(rawIdx);
+                    if (!Array.isArray(cur) || !Number.isInteger(idx) || idx < 0 || idx >= cur.length) return undefined;
+                    cur = cur[idx];
+                }
+            } else {
+                return undefined;
+            }
+        }
+        return cur;
+    };
+    const jsonContainsValue = (target, candidate) => {
+        if (Array.isArray(target)) {
+            if (Array.isArray(candidate)) {
+                return candidate.every(cItem => target.some(tItem => jsonContainsValue(tItem, cItem)));
+            }
+            return target.some(tItem => jsonContainsValue(tItem, candidate));
+        }
+        if (target !== null && typeof target === 'object' && candidate !== null && typeof candidate === 'object' && !Array.isArray(candidate)) {
+            return Object.entries(candidate).every(([k, v]) => (
+                Object.prototype.hasOwnProperty.call(target, k) && jsonContainsValue(target[k], v)
+            ));
+        }
+        return target === candidate;
+    };
+    db.function('JSON_CONTAINS', { varargs: true }, (...args) => {
+        if (args.length < 2 || args.length > 3) return null;
+        const [targetJson, candidateJson, pathExpr] = args;
+        if (targetJson === null || targetJson === undefined || candidateJson === null || candidateJson === undefined) {
+            return null;
+        }
+        let targetVal;
+        let candidateVal;
+        try {
+            targetVal = typeof targetJson === 'string' ? JSON.parse(targetJson) : targetJson;
+            candidateVal = typeof candidateJson === 'string' ? JSON.parse(candidateJson) : candidateJson;
+        } catch {
+            return null;
+        }
+        if (args.length === 3) {
+            if (pathExpr === null || pathExpr === undefined) return null;
+            targetVal = resolveJsonPath(targetVal, pathExpr);
+            if (targetVal === undefined) return null;
+        }
+        return jsonContainsValue(targetVal, candidateVal) ? 1 : 0;
+    });
     db.function('IF', (cond, a, b) => (cond ? a : b));
     db.function('SUBSTRING_INDEX', (str, delim, count) => {
         if (str === null || str === undefined) return '';
